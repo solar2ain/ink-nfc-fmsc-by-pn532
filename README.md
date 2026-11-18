@@ -221,6 +221,10 @@ python -m ink_nfc_fmsc algorithms
 
 使用本工具及自行改装硬件的风险由使用者承担。在适用法律允许的范围内，项目作者及贡献者不对因使用本工具造成的数据丢失、设备损坏、刷新失败或其他损失承担责任。
 
+## 交流群
+
+[QQ 交流群：418446983（点击加群）](https://qun.qq.com/universal-share/share?ac=1&busi_data=eyJncm91cENvZGUiOiI0MTg0NDY5ODMiLCJ0b2tlbiI6ImRPVW00UnZxcWNKTU41M1JXZTQrRGpDeDRqTzI5UDkrTkdPb2U0Y1JGbE00MlcreFRuNnpkSU9QWkF3d01lTEEifQ%3D%3D&data=vETdxuw2M9SvyY0uJLAPuFrwhYCMPMCkYfiu-HzwB4-vWHpF2Jo9CtUXgTsNHzOrklunriznP8R1fytCHQWXpQ&svctype=4&tempid=h5_group_info)。也可在 QQ 中搜索群号 **418446983** 申请加入。
+
 ## Licence
 
 代码采用 [GNU GPLv3 或更新版本](LICENSE)。第三方组件和测试图片适用各自的许可条件。

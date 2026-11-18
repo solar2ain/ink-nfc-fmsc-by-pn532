@@ -221,6 +221,10 @@ This tool is provided "as is", without any guarantee that it is suitable for a p
 
 Use of this tool and any hardware modifications are at the user's own risk. To the extent permitted by applicable law, the authors and contributors are not liable for data loss, equipment damage, refresh failures or other losses arising from use of this tool.
 
+## Community
+
+[QQ group: 418446983 (click to join)](https://qun.qq.com/universal-share/share?ac=1&busi_data=eyJncm91cENvZGUiOiI0MTg0NDY5ODMiLCJ0b2tlbiI6ImRPVW00UnZxcWNKTU41M1JXZTQrRGpDeDRqTzI5UDkrTkdPb2U0Y1JGbE00MlcreFRuNnpkSU9QWkF3d01lTEEifQ%3D%3D&data=vETdxuw2M9SvyY0uJLAPuFrwhYCMPMCkYfiu-HzwB4-vWHpF2Jo9CtUXgTsNHzOrklunriznP8R1fytCHQWXpQ&svctype=4&tempid=h5_group_info). You can also search for group number **418446983** in QQ and request to join.
+
 ## Licence
 
 Code is licensed under [GNU GPLv3 or any later version](LICENSE). Third-party components and test images retain their own license terms.
