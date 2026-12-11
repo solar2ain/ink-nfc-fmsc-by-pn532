@@ -12,10 +12,16 @@
 
 .hardware-requirement{padding:9px 28px;background:#fff8ee;color:#785525;border-bottom:1px solid #ecdfc8;font-size:12px;line-height:1.7}
 .workspace{min-height:calc(100dvh - 151px)}
-.action-bar{border-top:0;border-bottom:1px solid var(--line);min-height:60px;margin-bottom:20px}
-.editor-top{flex-wrap:wrap}
-.editor-tools{margin-top:12px;padding:0 0 14px;border-bottom:1px solid var(--line)}
-@media(max-width:600px){.hardware-requirement{padding:9px 15px;font-size:11px}.action-bar{min-height:82px;margin-bottom:18px}.editor-top>div:first-child{min-width:95px}}
+.editor-top.action-bar{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;min-height:54px;margin:0;padding:0 0 12px;border:0}
+.image-heading{overflow:hidden}.image-heading h2{font-size:14px}.image-heading #image-meta{font-size:11px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.editor-file-actions{align-items:center}.editor-file-actions .action-buttons{width:auto;gap:6px}
+.actions-divider{height:22px;width:1px;background:var(--line);margin:0 6px;flex:none}
+.editor-tools{margin:0;padding:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:nowrap;min-height:46px}
+.editor-tools .operation-status{max-width:200px}.editor-tools .operation-status>span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.canvas-area{align-items:flex-start;padding:0 12px 24px}.canvas-holder{margin-top:var(--preview-offset,24px)}
+@media(max-width:1150px){.editor-file-actions .button-label{display:none}.editor-file-actions #open-image,.editor-file-actions #clear{width:34px;padding:0}.editor-tools .operation-status{max-width:90px}}
+@media(max-width:600px){.hardware-requirement{padding:9px 15px;font-size:11px}.image-heading{display:none}.editor-top.action-bar{min-height:48px;justify-content:flex-start}.editor-file-actions{width:100%;gap:4px}.editor-file-actions .action-buttons{flex:1;gap:4px}.actions-divider{margin:0 3px}.editor-tools{gap:4px;min-height:44px}.editor-tools .tool-group{gap:1px}.editor-tools .tool-group+.tool-group{padding-left:5px}.editor-tools .icon-button{width:27px;height:30px}.editor-tools .operation-status{display:none}.canvas-area{padding:0 0 20px}}
+@media(max-width:380px){.editor{padding-left:12px;padding-right:12px}.editor-file-actions{gap:3px}.editor-file-actions .icon-button{width:26px}.editor-file-actions #open-image,.editor-file-actions #clear{width:28px}.editor-file-actions .action-buttons{gap:3px}.editor-file-actions #send{padding:0 6px}.actions-divider{margin:0 2px}.editor-tools{gap:2px}.editor-tools .tool-group{gap:0}.editor-tools .icon-button{width:25px}.editor-tools .tool-group+.tool-group{padding-left:4px}}
 </style>
 </head>
 <body>
@@ -23,7 +29,7 @@
   <div class="brand"><span class="brand-mark" data-icon="Nfc"></span><div><h1>Ink NFC</h1><span>FMSC · 墨水屏工作台</span></div></div>
   <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection-text">未连接读写器</span><button id="connect" class="button primary"><span data-icon="Usb"></span><span>连接读写器</span></button><button id="disconnect" class="icon-button" title="断开读写器" aria-label="断开读写器" disabled><span data-icon="Unplug"></span></button></div>
 </header>
-<p id="hardware-requirement" class="hardware-requirement">电脑专用：请通过 USB 连接 PN532 或 PCR532 读写器。手机浏览器和手机自带 NFC 无法执行刷屏。</p>
+<p id="hardware-requirement" class="hardware-requirement">PC专用：请通过 USB 连接 PN532 或 PCR532 读写器。手机浏览器和手机自带 NFC 无法执行刷屏。</p>
 <div id="browser-notice" class="notice browser-notice" hidden></div>
 <main class="workspace">
   <aside class="sidebar" aria-label="屏幕和连接设置">
@@ -56,12 +62,11 @@
     <div class="sidebar-footer"><span id="version"></span></div>
   </aside>
   <section class="editor" aria-label="图像编辑">
-    <div class="action-bar"><div class="operation-status"><span class="status-dot" id="operation-dot"></span><span id="operation-summary" role="status">预览就绪</span></div><div class="action-buttons"><button id="clear" class="button" data-hardware disabled><span data-icon="Square"></span>清白</button><button id="refresh" class="icon-button" title="重刷已有图槽，不传图" aria-label="重刷已有图槽，不传图" data-hardware disabled><span data-icon="RefreshCw"></span></button><button id="send" class="button primary" data-hardware disabled><span data-icon="Upload"></span>传图刷新</button></div></div>
-    <div class="editor-top"><div><h2 id="image-title">山海相逢</h2><span id="image-meta" class="muted">400 × 300</span></div><div class="editor-file-actions"><input id="file" type="file" accept="image/*" hidden><button id="open-image" class="button" data-lock><span data-icon="ImagePlus"></span>打开图片</button><button id="examples" class="icon-button" title="示例图库" aria-label="示例图库" data-lock><span data-icon="ImagePlus"></span></button><button id="test-image" class="icon-button" title="载入测试图" aria-label="载入测试图" data-lock><span data-icon="Grid2X2"></span></button><button id="download" class="icon-button" title="下载屏幕预览 PNG" aria-label="下载屏幕预览 PNG"><span data-icon="Download"></span></button></div></div>
+    <div class="editor-top action-bar"><div class="image-heading"><h2 id="image-title">山海相逢</h2><span id="image-meta" class="muted">400 × 300</span></div><div class="editor-file-actions"><input id="file" type="file" accept="image/*" hidden><button id="open-image" class="button" title="打开图片" aria-label="打开图片" data-lock><span data-icon="ImagePlus"></span><span class="button-label">打开图片</span></button><button id="examples" class="icon-button" title="示例图库" aria-label="示例图库" data-lock><span data-icon="ImagePlus"></span></button><button id="test-image" class="icon-button" title="载入测试图" aria-label="载入测试图" data-lock><span data-icon="Grid2X2"></span></button><button id="download" class="icon-button" title="下载屏幕预览 PNG" aria-label="下载屏幕预览 PNG"><span data-icon="Download"></span></button><span class="actions-divider" aria-hidden="true"></span><div class="action-buttons"><button id="clear" class="button" title="清白" aria-label="清白" data-hardware disabled><span data-icon="Square"></span><span class="button-label">清白</span></button><button id="refresh" class="icon-button" title="重刷已有图槽，不传图" aria-label="重刷已有图槽，不传图" data-hardware disabled><span data-icon="RefreshCw"></span></button><button id="send" class="button primary" data-hardware disabled><span data-icon="Upload"></span>传图刷新</button></div></div></div>
     <div class="editor-tools"><div class="tool-group segmented" aria-label="编辑模式"><button id="move-mode" class="icon-button selected" title="移动图片" aria-label="移动图片" aria-pressed="true" data-lock><span data-icon="Move"></span></button><button id="draw-mode" class="icon-button" title="画笔" aria-label="画笔" aria-pressed="false" data-lock><span data-icon="Pencil"></span></button><button id="erase-mode" class="icon-button" title="橡皮擦" aria-label="橡皮擦" aria-pressed="false" data-lock><span data-icon="Eraser"></span></button></div>
       <div class="tool-group"><button id="rotate" class="icon-button" title="顺时针旋转 90°" aria-label="顺时针旋转 90°" data-lock><span data-icon="RotateCw"></span></button><button id="mirror-x" class="icon-button" title="左右镜像" aria-label="左右镜像" aria-pressed="false" data-lock><span data-icon="FlipHorizontal2"></span></button><button id="mirror-y" class="icon-button" title="上下镜像" aria-label="上下镜像" aria-pressed="false" data-lock><span data-icon="FlipVertical2"></span></button></div>
       <div class="tool-group"><button id="undo" class="icon-button" title="撤销画笔" aria-label="撤销画笔" disabled data-lock><span data-icon="Undo2"></span></button><button id="redo" class="icon-button" title="重做画笔" aria-label="重做画笔" disabled data-lock><span data-icon="Redo2"></span></button><button id="reset" class="icon-button" title="重置图像调整" aria-label="重置图像调整" data-lock><span data-icon="RefreshCw"></span></button></div>
-      <span class="tool-spacer"></span><button id="fit-image" class="icon-button" title="适应画布" aria-label="适应画布" data-lock><span data-icon="Maximize"></span></button></div>
+      <span class="tool-spacer"></span><div class="operation-status"><span class="status-dot" id="operation-dot"></span><span id="operation-summary" role="status">预览就绪</span></div><button id="fit-image" class="icon-button" title="适应画布" aria-label="适应画布" data-lock><span data-icon="Maximize"></span></button></div>
     <div class="canvas-area" id="dropzone"><div class="canvas-holder"><canvas id="preview" width="400" height="300" aria-label="墨水屏图像预览"></canvas><span id="render-state" class="render-state" role="status" hidden>正在处理...</span></div></div>
   </section>
   <aside class="adjustments" aria-label="图像调整"><section class="side-section"><div class="section-title"><span data-icon="SlidersHorizontal"></span><h2>图像调整</h2></div>
@@ -739,6 +744,9 @@ return module.exports;})();
   const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),serialAvailable=!!navigator.serial&&isSecureContext&&!mobile;
   const state={source:null,sourceName:'山海相逢',kind:'image',native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
   const canvas=$('preview'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const previewArea=$('dropzone'),previewHolder=canvas.parentElement;
+  function positionPreview(){const offset=Math.max(16,previewArea.clientHeight/3-previewHolder.getBoundingClientRect().height/2),value=Math.round(offset)+'px';if(previewHolder.style.getPropertyValue('--preview-offset')!==value)previewHolder.style.setProperty('--preview-offset',value);}
+  if(window.ResizeObserver){const observer=new ResizeObserver(positionPreview);observer.observe(previewArea);observer.observe(previewHolder);}else window.addEventListener('resize',positionPreview);
   function icons(parent=document){for(const el of parent.querySelectorAll('[data-icon]'))el.innerHTML=data.icons[el.dataset.icon]||'';}
   icons();$('version').textContent='v'+data.version;
   const colorNames={bw:'黑白',bwr:'黑白红',bwry:'黑白黄红',gray4:'四级灰度',e6:'六色'};

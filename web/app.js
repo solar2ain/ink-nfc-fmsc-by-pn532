@@ -5,6 +5,9 @@
   const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),serialAvailable=!!navigator.serial&&isSecureContext&&!mobile;
   const state={source:null,sourceName:'山海相逢',kind:'image',native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
   const canvas=$('preview'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const previewArea=$('dropzone'),previewHolder=canvas.parentElement;
+  function positionPreview(){const offset=Math.max(16,previewArea.clientHeight/3-previewHolder.getBoundingClientRect().height/2),value=Math.round(offset)+'px';if(previewHolder.style.getPropertyValue('--preview-offset')!==value)previewHolder.style.setProperty('--preview-offset',value);}
+  if(window.ResizeObserver){const observer=new ResizeObserver(positionPreview);observer.observe(previewArea);observer.observe(previewHolder);}else window.addEventListener('resize',positionPreview);
   function icons(parent=document){for(const el of parent.querySelectorAll('[data-icon]'))el.innerHTML=data.icons[el.dataset.icon]||'';}
   icons();$('version').textContent='v'+data.version;
   const colorNames={bw:'黑白',bwr:'黑白红',bwry:'黑白黄红',gray4:'四级灰度',e6:'六色'};

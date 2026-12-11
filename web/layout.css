@@ -1,6 +1,12 @@
 .hardware-requirement{padding:9px 28px;background:#fff8ee;color:#785525;border-bottom:1px solid #ecdfc8;font-size:12px;line-height:1.7}
 .workspace{min-height:calc(100dvh - 151px)}
-.action-bar{border-top:0;border-bottom:1px solid var(--line);min-height:60px;margin-bottom:20px}
-.editor-top{flex-wrap:wrap}
-.editor-tools{margin-top:12px;padding:0 0 14px;border-bottom:1px solid var(--line)}
-@media(max-width:600px){.hardware-requirement{padding:9px 15px;font-size:11px}.action-bar{min-height:82px;margin-bottom:18px}.editor-top>div:first-child{min-width:95px}}
+.editor-top.action-bar{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;min-height:54px;margin:0;padding:0 0 12px;border:0}
+.image-heading{overflow:hidden}.image-heading h2{font-size:14px}.image-heading #image-meta{font-size:11px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.editor-file-actions{align-items:center}.editor-file-actions .action-buttons{width:auto;gap:6px}
+.actions-divider{height:22px;width:1px;background:var(--line);margin:0 6px;flex:none}
+.editor-tools{margin:0;padding:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:nowrap;min-height:46px}
+.editor-tools .operation-status{max-width:200px}.editor-tools .operation-status>span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.canvas-area{align-items:flex-start;padding:0 12px 24px}.canvas-holder{margin-top:var(--preview-offset,24px)}
+@media(max-width:1150px){.editor-file-actions .button-label{display:none}.editor-file-actions #open-image,.editor-file-actions #clear{width:34px;padding:0}.editor-tools .operation-status{max-width:90px}}
+@media(max-width:600px){.hardware-requirement{padding:9px 15px;font-size:11px}.image-heading{display:none}.editor-top.action-bar{min-height:48px;justify-content:flex-start}.editor-file-actions{width:100%;gap:4px}.editor-file-actions .action-buttons{flex:1;gap:4px}.actions-divider{margin:0 3px}.editor-tools{gap:4px;min-height:44px}.editor-tools .tool-group{gap:1px}.editor-tools .tool-group+.tool-group{padding-left:5px}.editor-tools .icon-button{width:27px;height:30px}.editor-tools .operation-status{display:none}.canvas-area{padding:0 0 20px}}
+@media(max-width:380px){.editor{padding-left:12px;padding-right:12px}.editor-file-actions{gap:3px}.editor-file-actions .icon-button{width:26px}.editor-file-actions #open-image,.editor-file-actions #clear{width:28px}.editor-file-actions .action-buttons{gap:3px}.editor-file-actions #send{padding:0 6px}.actions-divider{margin:0 2px}.editor-tools{gap:2px}.editor-tools .tool-group{gap:0}.editor-tools .icon-button{width:25px}.editor-tools .tool-group+.tool-group{padding-left:4px}}
