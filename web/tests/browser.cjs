@@ -11,6 +11,7 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
     const ready=()=>page.waitForFunction(()=>InkNfcApp.state.prepared?.revision===InkNfcApp.state.revision,{timeout:30000});await ready();
     assert(await page.evaluate(()=>isSecureContext));assert.equal(await page.locator('#screen option').count(),46);cases++;
     assert((await page.locator('#hardware-requirement').innerText()).includes('手机浏览器'));assert((await page.locator('.action-bar').boundingBox()).y<(await page.locator('#preview').boundingBox()).y);cases++;
+    assert.equal(await page.locator('#licences, #licence-dialog').count(),0);assert((await page.locator('.editor-tools').boundingBox()).y<(await page.locator('#preview').boundingBox()).y);cases++;
     const first=await page.evaluate(()=>InkNfcApp.state.prepared.planes[0].reduce((h,v)=>Math.imul(h^v,16777619)>>>0,2166136261));
     await page.locator('#mirror-x').click();await ready();const mirrored=await page.evaluate(()=>InkNfcApp.state.prepared.planes[0].reduce((h,v)=>Math.imul(h^v,16777619)>>>0,2166136261));assert.notEqual(first,mirrored);await page.locator('#mirror-x').click();await ready();cases++;
     for(const algorithm of ['none','atkinson','sierra3','simple2D','auto']){await page.selectOption('#algorithm',algorithm);await ready();assert(await page.evaluate(()=>InkNfcApp.state.prepared.planes.every(v=>v.length>0)));}cases+=5;

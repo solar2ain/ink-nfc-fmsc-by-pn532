@@ -2,4 +2,5 @@
 .workspace{min-height:calc(100dvh - 151px)}
 .action-bar{border-top:0;border-bottom:1px solid var(--line);min-height:60px;margin-bottom:20px}
 .editor-top{flex-wrap:wrap}
+.editor-tools{margin-top:12px;padding:0 0 14px;border-bottom:1px solid var(--line)}
 @media(max-width:600px){.hardware-requirement{padding:9px 15px;font-size:11px}.action-bar{min-height:82px;margin-bottom:18px}.editor-top>div:first-child{min-width:95px}}

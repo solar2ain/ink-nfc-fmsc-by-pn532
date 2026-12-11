@@ -6,7 +6,7 @@
   const state={source:null,sourceName:'山海相逢',kind:'image',native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
   const canvas=$('preview'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   function icons(parent=document){for(const el of parent.querySelectorAll('[data-icon]'))el.innerHTML=data.icons[el.dataset.icon]||'';}
-  icons();$('version').textContent='v'+data.version;$('licence-output').textContent=data.licences;
+  icons();$('version').textContent='v'+data.version;
   const colorNames={bw:'黑白',bwr:'黑白红',bwry:'黑白黄红',gray4:'四级灰度',e6:'六色'};
   const presetNames={balanced:'均衡',dynamic:'动态',vivid:'鲜艳',soft:'柔和',grayscale:'灰度',restore:'还原',posterScan:'海报 / 扫描'};
   const algorithmNames={auto:'自适应混合',none:'仅色彩量化',bayer:'Bayer 有序抖动',blueNoise:'蓝噪声',simple2D:'Simple 2D',legacyOstromoukhov:'Ostromoukhov'};
@@ -27,7 +27,6 @@
   $('logs').onclick=$('operation-logs').onclick=showLogs;$('close-log').onclick=()=>$('log-dialog').close();
   $('clear-log').onclick=()=>{state.logs=[];$('log-count').textContent='0';renderLogs();};
   $('download-log').onclick=()=>download(new Blob([JSON.stringify({version:data.version,screen:state.profile?.name,events:state.logs},null,2)],{type:'application/json'}),'ink-nfc-log-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json');
-  $('licences').onclick=()=>$('licence-dialog').showModal();$('close-licence').onclick=()=>$('licence-dialog').close();
   function notice(text,error=false){$('operation-summary').textContent=text;$('operation-dot').className='status-dot'+(error?' error':'');if(error)log('ERROR','界面',text);}
   function lock(){const busy=state.busy||state.gate||state.loading,auto=$('screen-mode').value==='auto';document.querySelectorAll('[data-lock]').forEach(el=>el.disabled=busy);document.querySelectorAll('[data-hardware]').forEach(el=>el.disabled=busy||!state.pn||!state.selectionReady||(el.id==='send'&&(!state.prepared||state.prepared.revision!==state.revision)));
     $('connect').disabled=busy||!!state.pn||!serialAvailable;$('disconnect').disabled=busy||!state.io;$('probe').disabled=busy||!state.pn;
