@@ -245,6 +245,8 @@ class Device:
             raise ValueError("Refresh deadline must exceed minimum observation, up to 600 s; no writes sent")
         if any(j.packets and j.packets[0][1] == 0xD3 for j in jobs) and self.fields[0xD1][0] != 1:
             raise ValueError("D1 does not declare D3 support; no configuration written")
+        if keep_driver:
+            self.check_config(jobs[0], keep_driver=True)
         self.authenticate()
         for job in jobs:
             if job.half is not None:

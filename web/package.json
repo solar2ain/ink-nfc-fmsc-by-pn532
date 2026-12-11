@@ -1,0 +1,11 @@
+{
+  "name": "ink-nfc-fmsc-webui-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/core.test.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

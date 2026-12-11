@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
 
+from .protocol import stored_scan_compatible
+
 COLORS = {2: "bw", 3: "bwr", 4: "bwry", 6: "e6"}
 ALIASES = {
     "huawei-a0": "JD79665AA-552x768-BWRY-A0",
@@ -284,3 +286,19 @@ def select_screen(name=None, *, ic=None, width=None, height=None, color=None, pr
         ids = ", ".join(s.name for s in candidates[:12])
         raise ValueError(f"Selection matched {len(candidates)} recipes; specify --screen. Candidates: {ids or 'none'}")
     return candidates[0]
+
+
+def stored_layout_compatible(screen, fields, *, allow_half=False):
+    """Match image layout, not the physical glass or the unreadable stored DB."""
+    geometry = bytes.fromhex(screen.value["expected_d1_a0"])
+    scan = bytes.fromhex(screen.value["expected_d1_a1"])
+    half = (allow_half and screen.id in asset_json("two-pass.json")
+            and fields.get(0xA0) == bytes.fromhex("F0C72003000228"))
+    return ((fields.get(0xA0) == geometry or half)
+            and stored_scan_compatible(fields, geometry, scan)
+            and fields.get(0xB1, b"\x00")[0] >= screen.value["planes"])
+
+
+def stored_candidates(fields, *, allow_half=False):
+    return [screen for screen in screens() if screen.supported
+            and stored_layout_compatible(screen, fields, allow_half=allow_half)]

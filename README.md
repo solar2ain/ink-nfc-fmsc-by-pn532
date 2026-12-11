@@ -8,7 +8,7 @@
 
 本工具支持**墨有引力华为Nova彩显手机壳NFC驱动板**，以及其他采用兼容协议的 **FMSC 无源墨水屏 NFC 驱动板**（如 iPhone 等墨水屏手机壳）。通过 PN532 或 PCR532 串口读写器，可选择屏幕驱动、处理图片，并进行传图刷新、清白和重刷。
 
-支持 Windows、macOS 和 Linux，要求 Python 3.11 或更新版本。
+支持 Windows、macOS 和 Linux。命令行要求 Python 3.11 或更新版本；浏览器版可直接打开单个 HTML。
 
 ## 使用限制
 
@@ -17,7 +17,7 @@
 **此前使用 PN532 和小线圈测试华为 A0、A1 屏幕时，刷新启动后多次失联，未能稳定完成刷新。** 使用 PCR532、Nova 15 Pro/Ultra 手机壳及藏在摄像头边框内的原配大线圈，现已使用板内原厂驱动完成 A1 屏幕刷新；改写为本工具的 A1 驱动配方后，返回 `68CA`，未完成刷新。该结果不代表自定义 A1 驱动已验证通过，也不代表 PN532 或其他线圈组合均可驱动 A0/A1；单独出现 `RF_TIMEOUT` 不能直接证明芯片掉电。
 
 > [!CAUTION]
-> **更换屏幕并写入对应驱动配置，会覆盖驱动板原厂的屏幕配置和驱动流程，当前工具无法还原，原厂信息可能无法找回。** 传图或清白时指定 `--screen` 或自定义配方，且未添加 `--use-stored-driver`，即会写入所选配置；请在操作前确认能够接受这一风险。
+> **更换屏幕并写入对应驱动配置，会覆盖驱动板原厂的屏幕配置和驱动流程，当前工具无法还原，原厂信息可能无法找回。** 默认不改写驱动，即使指定 `--screen` 也只选择图像格式。必须显式添加 `--overwrite-driver` 才允许写入 DA/DB；`--yes` 仅跳过确认，不能授权覆盖。
 
 驱动板还受图片存储容量限制，压缩不会增加解压后的存储空间。A0/A1 的分段刷新属于实验功能，不保证另一段画面保持不变。屏幕型号不能自动识别，必须确认主控、分辨率、颜色和接线。列入屏幕目录不代表所有读写器、驱动板和屏幕组合均可完成刷新。
 
@@ -52,11 +52,23 @@ python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port C
 ```
 
 > [!CAUTION]
-> **必须带上完整参数 `--use-stored-driver`，不要省略。** 不带此参数会覆盖原厂 DA/DB 配置，无法恢复；当前自定义 A1 配方实测返回 `68CA`。此参数仅保留板内当前驱动，不能恢复已被覆盖的原厂驱动。
+> **请明确保留 `--use-stored-driver`，不要添加 `--overwrite-driver`。** 新版默认保留当前驱动；该参数同时兼容旧版需要显式保留的行为。当前自定义 A1 配方实测返回 `68CA`。保留驱动不能恢复已被覆盖的原厂信息。
 
 使用华为驱动板刷新 Osptek 1.54 英寸 E6 墨水屏。
 
 https://github.com/user-attachments/assets/fd2017f3-80f8-404b-bc5e-848eb191e1c7
+
+## 浏览器版
+
+**[在线打开 WebUI](https://solar2ain.github.io/ink-nfc-fmsc-by-pn532/)**。需要电脑通过 USB 连接 PN532 / PCR532；手机浏览器和手机自带 NFC 无法执行刷屏。
+
+下载 [web/index.html](web/index.html)，用桌面 Chrome 或 Edge 打开，点击“连接读写器”并选择 PN532 / PCR532 的串口。**单个 HTML 即可使用，无需安装 Python、启动服务或联网加载依赖。** 图片和日志在浏览器本地处理。
+
+连接后先只读 D1：唯一匹配时自动选中图像格式，有多个候选时要求确认，也可切换“手动指定屏幕”。随后选择图片或内置示例，编辑并刷新。示例图库提供“山海相逢”和“灯下远方”两幅插画。
+
+支持现有可用屏幕目录、图片编辑、抖动、测试图、原生单色、清白和已有图槽重刷。默认保留板内驱动；只有开启“覆盖内置驱动”并确认风险后才写入所选配置。NFC 供电、接线和存储容量限制同样适用；浏览器版不包含实验性功耗调节功能。
+
+使用原厂 552 行图槽配置的 A1/A1.1 屏幕，应选择 `huawei-a1` 图像格式并保留板内驱动；`huawei-a1.1` 是本工具的 600 行自定义配方，不会自动转换原厂驱动。更多说明见 [浏览器版使用说明](web/README.md)。
 
 ## 安装与连接
 
@@ -110,12 +122,12 @@ python -m ink_nfc_fmsc send-test --screen huawei-a1.1 --port COMxx
 python -m ink_nfc_fmsc clear --screen huawei-a1.1 --port COMxx
 ```
 
-该布局已用于消除中央残留条带，但不保证所有供电和屏幕组合均能完成刷新。本版本不提供实验性的功耗调节参数。A1.1 仅支持整帧，驱动板容量不足时停止，不套用 A0/A1 的分段方案。`--use-stored-driver` 要求板内已有配置匹配 600 行布局；原有 552 行配置不能直接用于该图像格式。指定屏幕安装驱动仍会覆盖原厂配置，请先阅读使用限制。
+该布局已用于消除中央残留条带，但不保证所有供电和屏幕组合均能完成刷新。本版本不提供实验性的功耗调节参数。A1.1 仅支持整帧，驱动板容量不足时停止，不套用 A0/A1 的分段方案。上述命令要求板内已有匹配的 600 行布局；原有 552 行配置不能直接使用。确需安装自定义配方时必须额外指定 `--overwrite-driver`，这会覆盖原厂配置，请先阅读使用限制。
 
 ### 常用命令
 
 ```sh
-python -m ink_nfc_fmsc send assets/examples/mountain-journey-400x300.png --screen SSD1683-400x300-BWR --port COMxx
+python -m ink_nfc_fmsc send assets/examples/mountain-sea.png --screen SSD1683-400x300-BWR --port COMxx
 python -m ink_nfc_fmsc send-test --screen SSD1683-400x300-BWR --port COMxx
 python -m ink_nfc_fmsc send-color red --screen SSD1683-400x300-BWR --port COMxx
 python -m ink_nfc_fmsc clear --screen SSD1683-400x300-BWR --port COMxx
@@ -138,7 +150,7 @@ python -m ink_nfc_fmsc refresh --screen SSD1683-400x300-BWR --port COMxx
 
 ### 使用板内原厂驱动
 
-从 0.1.20 起，添加 `--use-stored-driver` 可明确选择图像格式，同时保留驱动板当前保存的驱动。以下 A1 命令不写 DA/DB，使用 D3 传图并由 D4 执行板内流程；状态查询默认 9 Hz：
+默认先读 D1，保留驱动板当前保存的驱动。`--screen` 只明确图像格式，`--use-stored-driver` 仍可显式保留该策略。以下 A1 命令不写 DA/DB，使用 D3 传图并由 D4 执行板内流程；状态查询默认 9 Hz：
 
 ```sh
 python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port COMxx
@@ -152,15 +164,19 @@ python -m ink_nfc_fmsc clear --screen huawei-a1 --use-stored-driver --port COMxx
 > **此选项保留的是当前驱动，不会恢复原厂驱动，也不能判断它是否仍为原厂版本。** 使用原厂流程的前提是驱动板尚未被改写。若此前已覆盖 DA/DB，添加此参数仍会使用覆盖后的驱动。保留驱动模式不能与分段刷新同时使用；存储容量不足时将停止，不自动改写配置。
 
 > [!CAUTION]
-> 传图或清白时指定 `--screen`（或自定义配方）且未添加 `--use-stored-driver`，将覆盖驱动板的原厂屏幕配置，当前工具无法还原原厂驱动。执行前会显示风险确认，请核对屏幕型号和接线。
-
-默认执行前要求手动确认。自动化运行时可添加 `--yes` 跳过确认；它不会降低风险，也不是 PIN 或压缩开关。
-
-不指定 `--screen` 或自定义配方时，传图和清白保留已存驱动，不写 DB/DA。实际连接的屏幕必须与板内配置一致。程序先读取配置；若无法唯一确定图像格式，将停止，可用 `--ic`、`--resolution`、`--color` 缩小范围。D1 无法区分某些同尺寸型号及 A0/A1，不能据此自动判断实体屏幕。
+> **只有 `--overwrite-driver` 才授权覆盖。** 所选格式与 D1 不匹配时，默认在认证、处理图片和传图前停止；`--yes` 也不能绕过检查。确需更换屏幕驱动时，请核对型号和接线，再执行：
 
 ```sh
-python -m ink_nfc_fmsc send picture.png --port COMxx --ic SSD1683
-python -m ink_nfc_fmsc clear --port COMxx --ic SSD1683
+python -m ink_nfc_fmsc send-test --screen SSD1683-400x300-BWR --overwrite-driver --port COMxx
+```
+
+默认先只读 D1，再要求手动确认。自动化运行时可添加 `--yes` 跳过确认；它不会降低风险，也不是覆盖、PIN 或压缩开关。覆盖策略与跳过确认是两个独立选项。
+
+可不指定 `--screen`，由 D1 匹配现有图像格式。实际连接的屏幕必须与板内配置一致；多个候选时停止，可用 `--screen` 手动区分，或用 `--ic`、`--resolution`、`--color` 筛选。这些选择默认均不写 DB/DA。D1 无法区分某些同尺寸型号及 A0/A1，也不能读取完整 DB 或判断实体屏幕。
+
+```sh
+python -m ink_nfc_fmsc send picture.png --port COMxx
+python -m ink_nfc_fmsc clear --port COMxx
 ```
 
 默认使用 D3 + LZO 压缩传图；添加 `--no-compress` 使用 D2 原始传输。读写器默认自动兼容 PN532/PCR532，无需指定型号。

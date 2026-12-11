@@ -8,3 +8,6 @@ recursive-exclude assets/gooddisplay *
 include assets/gooddisplay/*.bmp
 include assets/gooddisplay/*.png
 recursive-include tests/fixtures *.json
+include tools/build_webui.py
+recursive-include web *.html *.css *.js *.cjs *.json *.md *.txt
+prune web/node_modules

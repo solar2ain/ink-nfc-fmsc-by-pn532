@@ -1,0 +1,5 @@
+.hardware-requirement{padding:9px 28px;background:#fff8ee;color:#785525;border-bottom:1px solid #ecdfc8;font-size:12px;line-height:1.7}
+.workspace{min-height:calc(100dvh - 151px)}
+.action-bar{border-top:0;border-bottom:1px solid var(--line);min-height:60px;margin-bottom:20px}
+.editor-top{flex-wrap:wrap}
+@media(max-width:600px){.hardware-requirement{padding:9px 15px;font-size:11px}.action-bar{min-height:82px;margin-bottom:18px}.editor-top>div:first-child{min-width:95px}}

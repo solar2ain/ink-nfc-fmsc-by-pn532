@@ -2,6 +2,17 @@
 
 [中文](RELEASE_NOTES.md) | [English](RELEASE_NOTES.en.md)
 
+## 0.2.0 · 2026-12-11
+
+- Added an offline, single-file WebUI: open `web/index.html` and connect PN532 / PCR532 over Web Serial, without Python or a local server.
+- Added crop, zoom, rotation, mirroring, brightness, contrast, 16 image algorithms, drawing and PNG export.
+- Included the available panel catalog, default LZO transfer, test patterns, solid colors, clearing and stored-image refresh. Existing experimental A0/A1 splitting remains scoped; A1.1 split support is not expanded.
+- Preserves stored drivers by default. Configuration writes require risk confirmation. Operations are cancellable, logs remain available after errors, and writes or refreshes are not replayed automatically.
+- WebUI connection reads D1 first, automatically selects unique matches, and requires a choice for ambiguous formats. Manual selection and two new sample illustrations are included.
+- CLI matches D1 when no screen is specified and preserves drivers even with `--screen`. Replacement requires explicit `--overwrite-driver`; `--yes` only skips confirmation, never layout validation.
+
+Browser operation remains subject to NFC power, wiring and storage limits. Experimental power tuning is not included. Simulated serial tests do not replace real reader and panel verification.
+
 ## 0.1.21 · 2026-10-19
 
 - Added Huawei A1.1: `JD79665AA-552x768-BWRY-A1.1`, alias `huawei-a1.1`.

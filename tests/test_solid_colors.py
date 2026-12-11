@@ -89,7 +89,7 @@ def test_explicit_solid_refresh_uses_normal_upload_and_capacity_rules(tmp_path, 
 
     with patch("ink_nfc_fmsc.cli.Device", factory):
         assert main(["send-color", color, "--screen", name, "--board", board, "--port", "SIM",
-                     "--confirm-e6-wiring", "--log-dir", str(tmp_path), "--yes"]) == 0
+                     "--confirm-e6-wiring", "--log-dir", str(tmp_path), "--overwrite-driver", "--yes"]) == 0
     device = devices[0]
     sent = device.session.sent
     assert any(p[1] == 0xD3 for p in sent)
@@ -131,9 +131,10 @@ def test_stored_driver_unsupported_color_only_reads_identity(tmp_path):
     assert devices[0].session.sent == [D1] and devices[0].reader.closed
 
 
-def test_solid_refresh_requires_confirmation_and_preserves_e6_wiring_guard():
-    with patch("ink_nfc_fmsc.cli.Device") as hardware, patch("sys.stdin.isatty", return_value=True), \
+def test_solid_refresh_requires_confirmation_and_preserves_e6_wiring_guard(tmp_path):
+    factory, devices = stored_device(tmp_path, "huawei-a0")
+    with patch("ink_nfc_fmsc.cli.Device", factory), patch("sys.stdin.isatty", return_value=True), \
          patch("builtins.input", return_value="n"):
-        assert main(["send-color", "red", "--screen", "huawei-a0", "--port", "SIM"]) == 0
+        assert main(["send-color", "red", "--screen", "huawei-a0", "--port", "SIM", "--log-dir", str(tmp_path)]) == 0
         assert main(["send-color", "blue", "--screen", "osptek-e6-154", "--port", "SIM", "--yes"]) == 1
-        hardware.assert_not_called()
+    assert len(devices) == 1 and devices[0].session.sent == [D1] and devices[0].reader.closed

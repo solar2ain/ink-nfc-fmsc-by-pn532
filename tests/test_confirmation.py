@@ -22,22 +22,23 @@ def test_yes_only_skips_the_prompt(operation, capsys):
         assert confirm_operation(parse_args(argv), select_screen("huawei-a0"), Console())
         prompt.assert_not_called()
     warning = capsys.readouterr().err
-    assert ("无法还原原厂驱动" in warning) == (operation != "refresh")
+    assert "无法还原原厂驱动" not in warning
 
 
 @pytest.mark.parametrize("answer,accepted", [("y", True), ("YES", True), ("", False), ("n", False)])
 def test_interactive_confirmation_is_default(answer, accepted, capsys):
-    args = parse_args(["clear", "--screen", "huawei-a0"])
+    args = parse_args(["clear", "--screen", "huawei-a0", "--overwrite-driver"])
     with patch("sys.stdin.isatty", return_value=True), patch("builtins.input", return_value=answer):
         assert confirm_operation(args, select_screen("huawei-a0"), Console()) is accepted
     assert "覆盖驱动板的原厂屏幕配置" in capsys.readouterr().err
 
 
-def test_decline_never_connects_to_hardware():
+def test_decline_only_reads_d1(tmp_path):
+    factory, devices = stored_device(tmp_path, "huawei-a0")
     with patch("sys.stdin.isatty", return_value=True), patch("builtins.input", return_value="n"), \
-         patch("ink_nfc_fmsc.cli.Device") as hardware:
-        assert main(["clear", "--screen", "huawei-a0", "--port", "SIM"]) == 0
-        hardware.assert_not_called()
+         patch("ink_nfc_fmsc.cli.Device", factory):
+        assert main(["clear", "--screen", "huawei-a0", "--port", "SIM", "--log-dir", str(tmp_path)]) == 0
+    assert devices[0].session.sent == [D1] and devices[0].reader.closed
 
 
 def test_keep_driver_still_requires_refresh_confirmation_without_overwrite_warning(capsys):
@@ -54,7 +55,7 @@ def test_no_screen_preserves_driver_and_removed_switch_is_not_public(operation):
     if operation == "send-color":
         argv.insert(1, "red")
     assert parse_args(argv).keep_driver
-    assert parse_args(argv + ["--screen", "huawei-a0"]).keep_driver == (operation == "refresh")
+    assert parse_args(argv + ["--screen", "huawei-a0"]).keep_driver
     with pytest.raises(SystemExit):
         parse_args(argv + ["--keep-driver"])
 
@@ -117,7 +118,7 @@ def test_implicit_noninteractive_requires_yes_and_never_writes(tmp_path):
 
 def test_factory_vertical_scan_and_unknown_config_fail_closed():
     fields = {0xC0: bytes.fromhex("00000001"), 0xA0: bytes.fromhex("F0C72006000228"),
-              0xA1: bytes.fromhex("00120030FFFFFF")}
+              0xA1: bytes.fromhex("00120030FFFFFF"), 0xB1: b"\x02"}
     with pytest.raises(ValueError, match="无法唯一确定"):
         stored_screen(parse_args(["clear"]), fields)
     with pytest.raises(ValueError, match="没有匹配型号"):
@@ -141,8 +142,9 @@ def test_implicit_refresh_only_uses_existing_slot(tmp_path):
     assert not any(p[:2] in (b"\xf0\xdb", b"\xf0\xda", b"\xf0\xd2", b"\xf0\xd3") for p in sent)
 
 
-def test_custom_profile_requires_replacement_confirmation():
-    assert not parse_args(["clear", "--profile-file", "profile.json"]).keep_driver
+def test_custom_profile_requires_explicit_overwrite():
+    assert parse_args(["clear", "--profile-file", "profile.json"]).keep_driver
+    assert not parse_args(["clear", "--profile-file", "profile.json", "--overwrite-driver"]).keep_driver
     assert parse_args(["refresh", "--profile-file", "profile.json"]).keep_driver
 
 
@@ -170,14 +172,15 @@ def test_missing_port_stops_before_confirmation(operation, port_count, skip_prom
     assert "风险确认" not in error
 
 
-def test_single_auto_port_is_checked_once_before_confirmation():
+def test_single_auto_port_is_checked_once_before_confirmation(tmp_path):
+    factory, devices = stored_device(tmp_path, "huawei-a0")
     with patch("ink_nfc_fmsc.cli.list_ports.comports", return_value=[SimpleNamespace(device="com18")]) as ports, \
          patch("ink_nfc_fmsc.cli.confirm_operation", return_value=False) as confirmation, \
-         patch("ink_nfc_fmsc.cli.Device") as hardware:
-        assert main(["clear", "--screen", "huawei-a0"]) == 0
+         patch("ink_nfc_fmsc.cli.Device", factory):
+        assert main(["clear", "--screen", "huawei-a0", "--log-dir", str(tmp_path)]) == 0
         ports.assert_called_once()
         confirmation.assert_called_once()
-        hardware.assert_not_called()
+        assert devices[0].session.sent == [D1] and devices[0].reader.closed
 
 
 def test_invalid_serial_settings_stop_before_confirmation():

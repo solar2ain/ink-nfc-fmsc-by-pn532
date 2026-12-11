@@ -17,7 +17,7 @@ It supports Windows, macOS and Linux with Python 3.11 or newer.
 **Earlier PN532 tests with small coils repeatedly lost communication after starting an A0/A1 refresh and did not complete reliably.** A PCR532 has now completed an A1 refresh using a Nova 15 Pro/Ultra case, its original larger camera-frame coil and the stored factory driver. After replacing that driver with this tool's A1 recipe, the board returned `68CA` and did not complete a refresh. This does not validate the custom A1 recipe or establish compatibility with PN532 or other coils. An `RF_TIMEOUT` alone is not proof that the chip lost power.
 
 > [!CAUTION]
-> **Changing panels and writing the corresponding driver configuration overwrites the board's factory panel settings and refresh sequence. This tool cannot restore them, and the factory information may be unrecoverable.** Selecting `--screen` or a custom profile for upload or clear writes that configuration unless `--use-stored-driver` is added. Proceed only if you accept this risk.
+> **Changing panels and writing a new driver overwrites factory settings and the refresh sequence, which this tool cannot restore.** Drivers are preserved by default, including with `--screen`. Only explicit `--overwrite-driver` permits DA/DB writes. `--yes` skips confirmation; it never authorizes replacement.
 
 Decoded image storage is also limited. Compression does not increase this capacity. A0/A1 segmented refresh is experimental and does not guarantee that the other half remains unchanged. Panels cannot be identified automatically: verify the controller, resolution, colors and wiring. A catalog entry does not guarantee every reader/board/panel combination.
 
@@ -52,11 +52,23 @@ python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port C
 ```
 
 > [!CAUTION]
-> **The full option `--use-stored-driver` is required. Do not omit it.** Without it, the command overwrites the factory DA/DB configuration, which cannot be restored. The current custom A1 recipe returned `68CA` in testing. This option only preserves the current stored driver; it cannot restore an overwritten factory driver.
+> **Keep `--use-stored-driver` explicit and do not add `--overwrite-driver`.** New versions preserve the driver by default; the flag also protects use with older versions. The custom A1 recipe returned `68CA` in testing. Preservation cannot restore already overwritten factory data.
 
 Huawei driver board refreshing an Osptek 1.54-inch E6 e-paper display.
 
 https://github.com/user-attachments/assets/fd2017f3-80f8-404b-bc5e-848eb191e1c7
+
+## Browser App
+
+**[Open the WebUI](https://solar2ain.github.io/ink-nfc-fmsc-by-pn532/)**. A computer with a PN532 / PCR532 connected over USB is required. Phone browsers and built-in phone NFC cannot refresh panels.
+
+Download [web/index.html](web/index.html), open it in desktop Chrome or Edge, and select the PN532 / PCR532 serial port using the connect button. **The single HTML works without installing Python, running a server, or fetching online dependencies.** Images and logs are processed locally.
+
+Connection first reads D1: a unique image format is selected automatically; ambiguous formats require a choice. Manual selection remains available. Then choose an image or an original illustration from the offline gallery and edit it.
+
+The browser app includes the available panel catalog, image editing, dithering, test patterns, native solid colors, clearing and stored-image refresh. It preserves the stored driver by default. Only explicitly enabling overwrite and confirming the risk installs another configuration. Power, wiring and storage limits still apply; experimental power tuning is not included.
+
+For an A1/A1.1 panel with the factory 552-row slot layout, select the `huawei-a1` image format and preserve the stored driver. `huawei-a1.1` is the tool's custom 600-row recipe and does not convert the factory driver automatically. See the [browser guide](web/README.en.md).
 
 ## Installation and Connection
 
@@ -110,12 +122,12 @@ python -m ink_nfc_fmsc send-test --screen huawei-a1.1 --port COMxx
 python -m ink_nfc_fmsc clear --screen huawei-a1.1 --port COMxx
 ```
 
-This layout has been used to remove the central residual stripe, but complete refresh is not guaranteed across power and panel combinations. This release does not provide experimental power-tuning options. A1.1 supports full frames only: insufficient board capacity stops the operation instead of reusing A0/A1 split recipes. `--use-stored-driver` requires an existing matching 600-row configuration; a 552-row configuration is not compatible with this image format. Installing the selected driver still overwrites factory settings; read the usage limitations first.
+This layout has removed the central residual stripe, but complete refresh is not guaranteed across power and panel combinations. Experimental power tuning is not included. A1.1 supports full frames only; insufficient capacity stops execution. The commands above require an existing matching 600-row configuration; a factory 552-row layout is incompatible. Installing the custom recipe requires explicit `--overwrite-driver`, which replaces factory information. Read the usage limitations first.
 
 ### Common Commands
 
 ```sh
-python -m ink_nfc_fmsc send assets/examples/mountain-journey-400x300.png --screen SSD1683-400x300-BWR --port COMxx
+python -m ink_nfc_fmsc send assets/examples/mountain-sea.png --screen SSD1683-400x300-BWR --port COMxx
 python -m ink_nfc_fmsc send-test --screen SSD1683-400x300-BWR --port COMxx
 python -m ink_nfc_fmsc send-color red --screen SSD1683-400x300-BWR --port COMxx
 python -m ink_nfc_fmsc clear --screen SSD1683-400x300-BWR --port COMxx
@@ -138,7 +150,7 @@ Test patterns use a landscape layout by default, including portrait panel models
 
 ### Using the Stored Factory Driver
 
-Starting with 0.1.20, `--use-stored-driver` lets you select the image format explicitly while preserving the driver currently stored on the board. These A1 commands do not write DA/DB: D3 uploads the image and D4 runs the stored sequence. Status polling defaults to 9 Hz:
+The default flow reads D1 first and preserves the current driver. `--screen` specifies the image format; `--use-stored-driver` can still make preservation explicit. These A1 commands do not write DA/DB: D3 uploads the image and D4 runs the stored sequence. Status polling defaults to 9 Hz:
 
 ```sh
 python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port COMxx
@@ -152,15 +164,19 @@ In this mode, `--screen` selects only resolution, colors and pixel encoding, wit
 > **This option preserves the current driver; it neither restores a factory driver nor verifies that the stored driver is original.** The factory workflow requires a board whose driver has not been overwritten. If DA/DB was previously replaced, this option still uses the replacement. Stored-driver mode cannot be combined with segmented refresh; insufficient image capacity stops the operation without automatically rewriting configuration.
 
 > [!CAUTION]
-> Selecting `--screen` (or a custom profile) for upload or clear without `--use-stored-driver` overwrites the board's factory panel configuration. This tool cannot restore the factory driver. A risk confirmation is shown before execution; verify the panel model and wiring.
+> **Only `--overwrite-driver` authorizes replacement.** A selected format that does not match D1 stops before authentication, image processing or upload, even with `--yes`. To install another driver after checking the panel and wiring:
+
+```sh
+python -m ink_nfc_fmsc send-test --screen SSD1683-400x300-BWR --overwrite-driver --port COMxx
+```
 
 Commands require manual confirmation by default. Add `--yes` for automation to skip the prompt; it does not reduce the risk and is not a PIN or compression setting.
 
-Without `--screen` or a custom profile, upload and clear preserve the stored driver and never write DB/DA. The attached panel must match the stored configuration. The tool first reads the configuration and stops if the image format is ambiguous; use `--ic`, `--resolution` and `--color` to narrow the candidates. D1 cannot distinguish some equal-size panels or A0/A1, and cannot identify the physical panel.
+Omit `--screen` to match the image format using D1. The attached panel must match the stored configuration. Ambiguous formats stop; choose manually with `--screen`, or narrow candidates with `--ic`, `--resolution` and `--color`. None of these selectors authorizes DA/DB writes. D1 cannot distinguish some equal-size models or A0/A1, read the complete stored DB, or identify the physical panel.
 
 ```sh
-python -m ink_nfc_fmsc send picture.png --port COMxx --ic SSD1683
-python -m ink_nfc_fmsc clear --port COMxx --ic SSD1683
+python -m ink_nfc_fmsc send picture.png --port COMxx
+python -m ink_nfc_fmsc clear --port COMxx
 ```
 
 D3 + LZO compression is the default; `--no-compress` selects raw D2 transfer. PN532/PCR532 compatibility is automatic by default.

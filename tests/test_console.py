@@ -119,8 +119,9 @@ def test_unavailable_or_disabled_quick_edit_is_safe(monkeypatch, api):
 
 
 @pytest.mark.parametrize("outcome", ["cancel", "error", "interrupt"])
-def test_cli_restores_console_mode_on_all_exit_paths(monkeypatch, outcome):
+def test_cli_restores_console_mode_on_all_exit_paths(monkeypatch, tmp_path, outcome):
     from ink_nfc_fmsc.cli import main
+    from test_confirmation import stored_device
 
     api = ConsoleApi()
     original = api.mode
@@ -131,11 +132,13 @@ def test_cli_restores_console_mode_on_all_exit_paths(monkeypatch, outcome):
             assert main(argv) == 1
             hardware.assert_not_called()
     else:
+        factory, devices = stored_device(tmp_path, "huawei-a0")
         with patch("sys.stdin.isatty", return_value=True), \
              patch("builtins.input", return_value="n", side_effect=KeyboardInterrupt() if outcome == "interrupt" else None), \
-             patch("ink_nfc_fmsc.cli.Device") as hardware:
-            assert main(["clear", "--screen", "huawei-a0", "--port", "SIM"]) == (130 if outcome == "interrupt" else 0)
-            hardware.assert_not_called()
+             patch("ink_nfc_fmsc.cli.Device", factory):
+            assert main(["clear", "--screen", "huawei-a0", "--port", "SIM", "--log-dir", str(tmp_path)]) == (130 if outcome == "interrupt" else 0)
+        assert devices[0].reader.closed
+        assert not any(p[1] in (0x20, 0xD2, 0xD3, 0xD4, 0xDA, 0xDB) for p in devices[0].session.sent)
     assert api.mode == original
 
 

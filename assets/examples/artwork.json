@@ -1,0 +1,17 @@
+{
+  "generator": "Built-in image generation tool",
+  "date": "2026-12-11",
+  "purpose": "Original sample illustrations for local e-paper image editing; not color calibration targets.",
+  "images": [
+    {
+      "file": "mountain-sea.png",
+      "title": "山海相逢 / Mountain and Sea",
+      "prompt": "Use case: illustration-story. Create a beautiful original landscape print for an e-paper image editor sample, not a UI mockup. Meaning: the meeting of mountain and sea, a journey from a small human-scale shoreline toward a vast enduring world. Landscape 4:3 composition. A bold midnight-black Mount Fuji-like Chinese coastal peak (not a recognizable copy of an existing print), layered woodcut ocean waves with generous bright white negative space, one striking vermilion sun low in the sky, a few warm yellow cloud ribbons and a very small red sailboat on the far sea. Sophisticated original Japanese/Chinese woodblock editorial illustration, refined carved lines and screenprint geometry, dramatic but serene. Rich intelligible forms at 400x300 pixels, high contrast, no muddy shading. Flat restricted ink palette: white, near black, vermilion red and small golden yellow accents. Let the wave lines create a readable natural rhythm, do not make a checkerboard or color test card. Edge-to-edge artwork, no border, NO text, NO lettering, NO logo, NO watermark. This image will be included in an open-source offline e-paper tool, so no third-party characters, brand imagery or imitation of a specific artwork."
+    },
+    {
+      "file": "light-and-distance.png",
+      "title": "灯下远方 / Light and Distance",
+      "prompt": "Use case: illustration-story. Original landscape editorial poster artwork for an e-paper sample gallery, 4:3 landscape, edge-to-edge art, NO words or letters. Theme: a quiet light of knowledge makes an ordinary night feel expansive. An open ivory-white book on a crisp red desk by a deep blue night window, a small warm golden desk lamp illuminating the pages; a single green branch grows from the book and becomes the silhouette of distant mountains across the window. Minimal sophisticated screenprint / linocut illustration with architectural structure, beautiful broad calm negative space, carefully balanced asymmetry, elegant few carved contour lines, expressive tangible paper texture. Restrained six-ink palette: black, white, golden yellow, vermilion red, forest green, clear deep blue. Distinct bold shapes recognizable at 400x300 e-paper resolution, large enough details, NOT a UI screenshot, NOT clip art, NOT a color test chart. No borders, no watermark, no logo, no typography. Do not imitate any recognizable existing artwork. No tiny decorative clutter, no excessive shading, no blur."
+    }
+  ]
+}

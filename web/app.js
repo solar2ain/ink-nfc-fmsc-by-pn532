@@ -1,0 +1,151 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+(() => {
+  'use strict';
+  const data=JSON.parse(document.getElementById('bundle').textContent), C=window.InkNfc, $=id=>document.getElementById(id);
+  const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),serialAvailable=!!navigator.serial&&isSecureContext&&!mobile;
+  const state={source:null,sourceName:'山海相逢',kind:'image',native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
+  const canvas=$('preview'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  function icons(parent=document){for(const el of parent.querySelectorAll('[data-icon]'))el.innerHTML=data.icons[el.dataset.icon]||'';}
+  icons();$('version').textContent='v'+data.version;$('licence-output').textContent=data.licences;
+  const colorNames={bw:'黑白',bwr:'黑白红',bwry:'黑白黄红',gray4:'四级灰度',e6:'六色'};
+  const presetNames={balanced:'均衡',dynamic:'动态',vivid:'鲜艳',soft:'柔和',grayscale:'灰度',restore:'还原',posterScan:'海报 / 扫描'};
+  const algorithmNames={auto:'自适应混合',none:'仅色彩量化',bayer:'Bayer 有序抖动',blueNoise:'蓝噪声',simple2D:'Simple 2D',legacyOstromoukhov:'Ostromoukhov'};
+  const rgbName=rgb=>({ '0,0,0':'黑色','255,255,255':'白色','220,48,38':'红色','235,194,25':'黄色','19,116,99':'绿色','44,97,165':'蓝色','85,85,85':'深灰','170,170,170':'浅灰'})[rgb.join(',')];
+  function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
+  for(const item of data.algorithms)option($('algorithm'),item.name,algorithmNames[item.name]||item.title);
+  for(const preset of data.presets)option($('preset'),preset,presetNames[preset]);
+  option($('controller'),'all','全部主控');for(const name of [...new Set(data.profiles.map(p=>p.controller))].sort())option($('controller'),name,name);
+  let preferences={};try{preferences=JSON.parse(localStorage.getItem('ink-nfc-web-settings')||'{}');}catch(_){}
+  const persisted=['fit','scale','contrast','brightness','algorithm','strength','preset','heavy-ink','board','transport','reader','baud','packet-delay','pre-refresh','first-de','de-hz','de-timeout','charge'];
+  for(const id of persisted)if(preferences[id]!==undefined){const el=$(id);if(el.type==='checkbox')el.checked=!!preferences[id];else if(el.type==='range'||el.type==='number')el.value=preferences[id];else if([...el.options].some(o=>o.value===preferences[id]))el.value=preferences[id];}
+  function savePreferences(){try{const p={screen:state.profile?.id};for(const id of persisted)p[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;localStorage.setItem('ink-nfc-web-settings',JSON.stringify(p));}catch(_) {}}
+  function log(level,stage,text){const row={time:new Date().toISOString(),level,stage,text};state.logs.push(row);if(state.logs.length>2500)state.logs.shift();$('log-count').textContent=state.logs.length;
+    if($('log-dialog').open)renderLogs();}
+  function renderLogs(){const pre=$('log-output'),atBottom=pre.scrollHeight-pre.scrollTop-pre.clientHeight<50;pre.replaceChildren();for(const row of state.logs){const line=document.createElement('div');line.className='log-'+row.level;line.textContent=`[${new Date(row.time).toLocaleTimeString('zh-CN',{hour12:false})}] [${row.level}] [${row.stage}] ${row.text}`;pre.append(line);}if(atBottom)pre.scrollTop=pre.scrollHeight;}
+  function showLogs(){renderLogs();if(!$('log-dialog').open)$('log-dialog').showModal();$('log-output').scrollTop=$('log-output').scrollHeight;}
+  function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  $('logs').onclick=$('operation-logs').onclick=showLogs;$('close-log').onclick=()=>$('log-dialog').close();
+  $('clear-log').onclick=()=>{state.logs=[];$('log-count').textContent='0';renderLogs();};
+  $('download-log').onclick=()=>download(new Blob([JSON.stringify({version:data.version,screen:state.profile?.name,events:state.logs},null,2)],{type:'application/json'}),'ink-nfc-log-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json');
+  $('licences').onclick=()=>$('licence-dialog').showModal();$('close-licence').onclick=()=>$('licence-dialog').close();
+  function notice(text,error=false){$('operation-summary').textContent=text;$('operation-dot').className='status-dot'+(error?' error':'');if(error)log('ERROR','界面',text);}
+  function lock(){const busy=state.busy||state.gate||state.loading,auto=$('screen-mode').value==='auto';document.querySelectorAll('[data-lock]').forEach(el=>el.disabled=busy);document.querySelectorAll('[data-hardware]').forEach(el=>el.disabled=busy||!state.pn||!state.selectionReady||(el.id==='send'&&(!state.prepared||state.prepared.revision!==state.revision)));
+    $('connect').disabled=busy||!!state.pn||!serialAvailable;$('disconnect').disabled=busy||!state.io;$('probe').disabled=busy||!state.pn;
+    $('passes').disabled=busy||!$('overwrite-driver').checked;$('baud').disabled=busy||!!state.io;$('undo').disabled=busy||!state.undo.length;$('redo').disabled=busy||!state.redo.length;$('controller').disabled=busy||auto;$('screen').disabled=busy||(auto&&state.candidates.length<2);}
+  function setConnection(on){$('connection-dot').className='status-dot'+(on?' on':'');$('connection-text').textContent=on?'读写器已连接 · '+state.pn.firmware:'未连接读写器';$('connect').querySelector('span:last-child').textContent=on?'已连接':'连接读写器';lock();}
+  function filterScreens(preferred){const auto=$('screen-mode').value==='auto',old=preferred||state.profile?.id,list=auto&&state.fields?state.candidates:data.profiles.filter(p=>$('controller').value==='all'||p.controller===$('controller').value);$('screen').replaceChildren();
+    if(auto&&state.fields&&list.length!==1&&!preferred){option($('screen'),'','请选择匹配的图像格式');for(const p of list)option($('screen'),p.id,p.name);$('screen').value='';state.selectionReady=false;lock();return;}
+    for(const p of list)option($('screen'),p.id,p.name);$('screen').value=list.some(p=>p.id===old)?old:list[0]?.id||'';if($('screen').value)setProfile();}
+  function setProfile(){const selected=data.profiles.find(p=>p.id===$('screen').value);if(!selected){state.selectionReady=false;lock();return;}state.profile=selected;state.selectionReady=$('screen-mode').value==='manual'||!!state.fields;const p=state.profile;state.paint=0;$('screen-resolution').textContent=`${p.width} × ${p.height}`;$('screen-color').textContent=colorNames[p.color_name];$('screen-count').textContent=data.profiles.length;
+    $('e6').checked=false;$('e6-field').hidden=!p.requires_e6_wiring_confirmation;
+    $('qualification').hidden=!p.experimental;$('qualification').textContent=p.id==='huawei_a11_jd79665'?'此型号使用自定义 600 行布局；保留原厂 552 行驱动时请选择 A1 图像格式。':p.experimental?'实验性配方；请确认实际刷新和色彩。':'';
+    $('palette').replaceChildren();$('paint-palette').replaceChildren();C.COLORS[p.color_name].forEach((rgb,index)=>{
+      for(const id of ['palette','paint-palette']){const button=document.createElement('button');button.className='swatch'+(index===state.paint&&id==='paint-palette'?' active':'');button.style.background=`rgb(${rgb})`;button.title=rgbName(rgb);button.setAttribute('aria-label',rgbName(rgb));if(id==='palette')button.disabled=true;else{button.dataset.lock='';button.onclick=()=>{state.paint=index;document.querySelectorAll('#paint-palette button').forEach((b,i)=>b.classList.toggle('active',i===index));};}$(id).append(button);}
+    });
+    updateDriverNotice();if(state.kind==='test')makeTest();else schedule();savePreferences();}
+  function updateDriverNotice(){const overwrite=$('overwrite-driver').checked,matched=state.fields&&state.profile&&C.storedMatches(state.profile,state.fields),el=$('driver-notice');el.textContent=overwrite?'将覆盖原厂 DA / DB 配置；当前工具无法还原。':state.fields&&!matched?'所选格式与 D1 不匹配；禁止传图。更换屏幕须显式允许覆盖。':'保留板内驱动，不写入 DA / DB。';el.classList.toggle('warning',overwrite||!!state.fields&&!matched);lock();}
+  function detectScreen(){state.candidates=C.matchScreens(data.profiles,state.fields);const n=state.candidates.length;$('detection-note').textContent=n===1?'D1 已匹配图像格式；请确认实体屏幕。':n?'D1 对应多个格式，请确认型号。':'D1 未匹配到图像格式，请手动选择。';if($('screen-mode').value==='auto'){$('controller').value='all';filterScreens(n===1?state.candidates[0].id:undefined);}updateDriverNotice();}
+  $('screen-mode').onchange=()=>{if($('screen-mode').value==='manual'){filterScreens();$('detection-note').textContent='手动选择；传图前仍会核对 D1。';}else if(state.fields)detectScreen();else{state.selectionReady=false;$('detection-note').textContent='等待读取驱动板。';lock();}};
+  $('controller').onchange=()=>filterScreens();$('screen').onchange=setProfile;$('overwrite-driver').onchange=updateDriverNotice;
+  for(const id of persisted)$(id).addEventListener('change',savePreferences);
+  function newCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+  function resetAdjustments(){state.panX=state.panY=0;state.rotation='auto';$('mirror-x').setAttribute('aria-pressed','false');$('mirror-y').setAttribute('aria-pressed','false');$('scale').value='1';$('brightness').value='0';$('contrast').value='1';$('strength').value='1';$('preset').value='balanced';$('algorithm').value='auto';$('heavy-ink').checked=false;labels();}
+  function labels(){for(const id of ['scale','brightness','contrast','strength','brush']){const v=Number($(id).value);$(id+'-value').textContent=id==='scale'?Math.round(v*100)+'%':id==='brush'?v+' px':id==='brightness'?String(v):v.toFixed(2);}}
+  function sourceChanged(source,name,kind='image',native=false){state.loadId++;state.loading=false;state.source=source;state.sourceName=name;state.kind=kind;state.native=native;state.undo=[];state.redo=[];setMode('move');resetAdjustments();schedule();}
+  async function loadImage(source,name){const id=++state.loadId;state.loading=true;state.revision++;state.prepared=null;lock();try{const image=new Image();image.src=source;await image.decode();if(id!==state.loadId)return;if(image.naturalWidth*image.naturalHeight>24000000)throw Error('图片超过 2400 万像素，请先缩小');sourceChanged(image,name);}finally{if(id===state.loadId){state.loading=false;if(state.source)schedule();}lock();}}
+  async function openFile(file){if(!file)return;if(state.busy||state.gate)return;if(!file.type.startsWith('image/')||file.size>30*1024*1024){notice('请选择小于 30 MB 的图片',true);return;}const url=URL.createObjectURL(file);try{await loadImage(url,file.name);}catch(e){notice('图片无法打开：'+e.message,true);}finally{URL.revokeObjectURL(url);}}
+  $('open-image').onclick=()=>$('file').click();$('file').onchange=()=>{openFile($('file').files[0]);$('file').value='';};
+  $('dropzone').addEventListener('dragover',e=>{e.preventDefault();if(!state.busy)$('dropzone').classList.add('drag-over');});$('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag-over'));$('dropzone').addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('drag-over');openFile(e.dataTransfer.files[0]);});
+  document.addEventListener('paste',e=>{const file=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'))?.getAsFile();if(file&&!document.querySelector('dialog[open]'))openFile(file);});
+  function makeTest(){const p=state.profile,w=Math.max(p.visible[2],p.visible[3]),h=Math.min(p.visible[2],p.visible[3]),c=newCanvas(w,h),g=c.getContext('2d'),colors=C.COLORS[p.color_name],head=Math.min(28,Math.floor(h/6)),bottom=Math.floor(h*2/3);g.fillStyle='white';g.fillRect(0,0,w,h);colors.forEach((rgb,i)=>{g.fillStyle=`rgb(${rgb})`;g.fillRect(Math.floor(i*w/colors.length),head,Math.floor((i+1)*w/colors.length)-Math.floor(i*w/colors.length),bottom-head);});const cell=Math.max(1,Math.min(Math.floor(w/16),Math.floor((h-bottom)/4)));for(let y=bottom;y<h;y+=cell)for(let x=0;x<w;x+=cell){g.fillStyle=`rgb(${colors[(Math.floor(x/cell)+Math.floor((y-bottom)/cell))%colors.length]})`;g.fillRect(x,y,cell,cell);}g.fillStyle='black';g.font=`bold ${Math.max(8,Math.min(14,head-5))}px monospace`;g.fillText(`INK NFC  ${w}x${h}`,12,Math.min(head-3,17));g.fillRect(0,0,5,5);sourceChanged(c,'原生色测试图','test',true);}
+  $('test-image').onclick=makeTest;
+  for(const example of data.examples){const button=document.createElement('button');button.className='example-item';const img=new Image();img.src=example.image;img.alt=example.name;const title=document.createElement('strong'),description=document.createElement('span');title.textContent=example.name;description.textContent=example.description;button.append(img,title,description);button.onclick=async()=>{$('examples-dialog').close();try{await loadImage(example.image,example.name);}catch(e){notice(e.message,true);}};$('example-grid').append(button);}
+  $('examples').onclick=()=>$('examples-dialog').showModal();$('close-examples').onclick=()=>$('examples-dialog').close();
+  function composed(){const p=state.profile,[vx,vy,w,h]=p.visible,c=newCanvas(p.width,p.height),g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);if(!state.source)return {canvas:c,coverage:new Uint8Array(w*h)};
+    const v=newCanvas(w,h),vctx=v.getContext('2d');const source=state.source,sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;
+    const angle=state.rotation==='auto'?((sw>sh)!==(w>h)?90:0):Number(state.rotation),quarter=angle%180!==0,rw=quarter?sh:sw,rh=quarter?sw:sh,scale=Number($('scale').value),fit=$('fit').value;
+    let sx,sy;if(fit==='stretch'){sx=(quarter?h:w)/sw*scale;sy=(quarter?w:h)/sh*scale;}else{const factor=(fit==='contain'?Math.min(w/rw,h/rh):Math.max(w/rw,h/rh))*scale;sx=sy=factor;}
+    vctx.translate(w/2+state.panX,h/2+state.panY);vctx.rotate(angle*Math.PI/180);vctx.scale(sx,sy);vctx.drawImage(source,-sw/2,-sh/2);vctx.setTransform(1,0,0,1,0,0);
+    const pixels=vctx.getImageData(0,0,w,h),coverage=new Uint8Array(w*h),brightness=Number($('brightness').value);for(let i=0;i<coverage.length;i++){coverage[i]=pixels.data[i*4+3];if(coverage[i]&&brightness)for(let k=0;k<3;k++)pixels.data[i*4+k]+=brightness;}vctx.putImageData(pixels,0,0);
+    g.drawImage(v,vx,vy);return {canvas:c,coverage};}
+  function toBase64(bytes){let out='';for(let i=0;i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(out);}
+  function fromBase64(value){const s=atob(value),bytes=new Uint8ClampedArray(s.length);for(let i=0;i<s.length;i++)bytes[i]=s.charCodeAt(i);return bytes;}
+  let worker,workerId=0;const waiting=new Map();
+  function processImage(config){if(!worker){const url=URL.createObjectURL(new Blob([data.processor],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);worker.onmessage=({data:message})=>{const p=waiting.get(message.id);if(!p)return;waiting.delete(message.id);message.error?p.reject(Error(message.error)):p.resolve(message.result);};worker.onerror=e=>{for(const p of waiting.values())p.reject(Error(e.message||'图像处理器启动失败'));waiting.clear();worker.terminate();worker=null;};}
+    return new Promise((resolve,reject)=>{const id=++workerId;waiting.set(id,{resolve,reject});worker.postMessage({id,config});});}
+  function indexed(image,p){const palette=C.COLORS[p.color_name],out=new Uint8Array(p.width*p.height);for(let i=0;i<out.length;i++){let best=Infinity,idx=0;for(let n=0;n<palette.length;n++){let d=0;for(let k=0;k<3;k++)d+=(image.data[i*4+k]-palette[n][k])**2;if(d<best){best=d;idx=n;}}out[i]=idx;for(let k=0;k<3;k++)image.data[i*4+k]=palette[idx][k];image.data[i*4+3]=255;}return out;}
+  let renderTimer;
+  function schedule(){state.revision++;state.prepared=null;clearTimeout(renderTimer);renderTimer=setTimeout(render,100);$('render-state').hidden=false;lock();}
+  async function render(){if(state.rendering){state.queued=true;return;}if(state.loading||!state.source||!state.profile)return;state.rendering=true;const revision=state.revision,p=state.profile;labels();
+    try{const result=composed(),c=result.canvas,g=c.getContext('2d'),[x,y,w,h]=p.visible;
+      if(!state.native){const image=g.getImageData(x,y,w,h),processed=await processImage({width:w,height:h,data:toBase64(image.data),coverage:toBase64(result.coverage),color:{bw:1,bwr:2,bwry:3,gray4:4,e6:10}[p.color_name],algorithm:$('algorithm').value,preset:$('preset').value,contrast:Number($('contrast').value),strength:Number($('strength').value),heavyInk:$('heavy-ink').checked});g.putImageData(new ImageData(fromBase64(processed.data),w,h),x,y);}
+      if($('mirror-x').getAttribute('aria-pressed')==='true'||$('mirror-y').getAttribute('aria-pressed')==='true'){const mirror=newCanvas(c.width,c.height),m=mirror.getContext('2d'),mx=$('mirror-x').getAttribute('aria-pressed')==='true',my=$('mirror-y').getAttribute('aria-pressed')==='true';m.translate(mx?c.width:0,my?c.height:0);m.scale(mx?-1:1,my?-1:1);m.drawImage(c,0,0);g.clearRect(0,0,c.width,c.height);g.drawImage(mirror,0,0);}
+      const image=g.getImageData(0,0,c.width,c.height),indices=indexed(image,p),planes=C.pack(indices,p);
+      if(revision!==state.revision)return;canvas.width=p.width;canvas.height=p.height;ctx.putImageData(image,0,0);state.prepared={revision,profile:p.id,planes};$('image-title').textContent=state.sourceName;$('image-meta').textContent=`${p.width} × ${p.height} · ${colorNames[p.color_name]} · ${(planes.reduce((n,v)=>n+v.length,0)/1024).toFixed(1)} KiB`;$('render-state').hidden=true;notice('预览就绪');
+    }catch(e){if(revision===state.revision){$('render-state').hidden=true;notice('图像处理失败：'+e.message,true);}}
+    finally{state.rendering=false;lock();if(state.queued||revision!==state.revision){state.queued=false;renderTimer=setTimeout(render,0);}}
+  }
+  for(const id of ['scale','brightness','contrast','strength','fit','preset','heavy-ink'])$(id).addEventListener('input',()=>{if(['brightness','contrast','strength','preset','heavy-ink'].includes(id))state.native=false;labels();schedule();});
+  $('algorithm').onchange=()=>{const a=data.algorithms.find(v=>v.name===$('algorithm').value);$('strength').max=a.direct_strength?'5':'1';if(Number($('strength').value)>Number($('strength').max))$('strength').value=$('strength').max;state.native=false;schedule();};
+  $('brush').oninput=labels;
+  $('rotate').onclick=()=>{const p=state.profile,sw=state.source.naturalWidth||state.source.width,sh=state.source.naturalHeight||state.source.height;const angle=state.rotation==='auto'?((sw>sh)!==(p.visible[2]>p.visible[3])?90:0):Number(state.rotation);state.rotation=(angle+90)%360;schedule();};
+  for(const id of ['mirror-x','mirror-y'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',String($(id).getAttribute('aria-pressed')!=='true'));schedule();};
+  $('reset').onclick=()=>{resetAdjustments();state.native=state.kind==='test'||state.kind==='solid';schedule();};$('fit-image').onclick=()=>{state.panX=state.panY=0;$('scale').value='1';schedule();};
+  function setMode(mode){state.mode=mode;for(const name of ['move','draw','erase'])$(name+'-mode').setAttribute('aria-pressed',String(name===mode));canvas.classList.toggle('drawing',mode!=='move');}
+  function snapshot(){if(state.source?.getContext){state.undo.push(state.source.getContext('2d').getImageData(0,0,state.source.width,state.source.height));if(state.undo.length>10)state.undo.shift();state.redo=[];}lock();}
+  function beginDrawing(){if(state.prepared?.revision!==state.revision){notice('图片仍在处理中，请稍后');return false;}
+    if(state.kind==='drawing'&&state.native&&state.source.width===canvas.width&&state.source.height===canvas.height&&!state.panX&&!state.panY&&['auto',0].includes(state.rotation)&&Number($('scale').value)===1&&$('mirror-x').getAttribute('aria-pressed')!=='true'&&$('mirror-y').getAttribute('aria-pressed')!=='true')return true;
+    const c=newCanvas(canvas.width,canvas.height);c.getContext('2d').drawImage(canvas,0,0);state.source=c;state.kind='drawing';state.native=true;state.sourceName='画板';resetAdjustments();state.undo=[];state.redo=[];return true;}
+  $('move-mode').onclick=()=>setMode('move');$('draw-mode').onclick=()=>{if(beginDrawing()){setMode('draw');schedule();}};$('erase-mode').onclick=()=>{if(beginDrawing()){setMode('erase');schedule();}};
+  function historyUndo(from,to){if(!from.length||!state.source?.getContext)return;const g=state.source.getContext('2d');to.push(g.getImageData(0,0,state.source.width,state.source.height));g.putImageData(from.pop(),0,0);schedule();}
+  $('undo').onclick=()=>historyUndo(state.undo,state.redo);$('redo').onclick=()=>historyUndo(state.redo,state.undo);
+  $('solid').onclick=()=>{const c=newCanvas(state.profile.width,state.profile.height),g=c.getContext('2d'),rgb=C.COLORS[state.profile.color_name][state.paint];g.fillStyle=`rgb(${rgb})`;g.fillRect(0,0,c.width,c.height);sourceChanged(c,rgbName(rgb)+'填充','solid',true);};
+  let pointer;
+  function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+  canvas.onpointerdown=e=>{if(state.busy||state.gate||!state.source)return;if(state.mode!=='move'&&!beginDrawing())return;e.preventDefault();canvas.setPointerCapture(e.pointerId);if(state.mode!=='move')snapshot();pointer={...point(e),px:e.clientX,py:e.clientY,panX:state.panX,panY:state.panY};if(state.mode!=='move')paint(point(e),point(e));};
+  function paint(a,b){const g=state.source.getContext('2d'),rgb=state.mode==='erase'?[255,255,255]:C.COLORS[state.profile.color_name][state.paint];g.strokeStyle=`rgb(${rgb})`;g.lineWidth=Number($('brush').value);g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x+.001,b.y+.001);g.stroke();schedule();}
+  canvas.onpointermove=e=>{if(!pointer)return;const p=point(e);if(state.mode==='move'){const r=canvas.getBoundingClientRect();state.panX=pointer.panX+(e.clientX-pointer.px)*canvas.width/r.width;state.panY=pointer.panY+(e.clientY-pointer.py)*canvas.height/r.height;schedule();}else{paint(pointer,p);pointer={...pointer,...p};}};
+  canvas.onpointerup=canvas.onpointercancel=()=>{pointer=null;};canvas.addEventListener('wheel',e=>{if(state.busy||state.mode!=='move')return;e.preventDefault();$('scale').value=String(Math.max(.25,Math.min(4,Number($('scale').value)*(e.deltaY<0?1.08:.925))));schedule();},{passive:false});
+  $('download').onclick=()=>canvas.toBlob(blob=>blob&&download(blob,'ink-nfc-'+state.profile.name+'.png'));
+  function number(id,min,max){const v=Number($(id).value);if(!Number.isFinite(v)||v<min||v>max)throw Error($(id).parentElement.textContent.trim()+'超出允许范围');return v;}
+  function settings(){return {keep:!$('overwrite-driver').checked,board:$('board').value,reader:$('reader').value,transport:$('transport').value,passes:$('passes').value,charge:number('charge',0,30000),packetDelay:number('packet-delay',0,5000),preRefresh:number('pre-refresh',0,30000),firstDE:number('first-de',0,30000),deHz:number('de-hz',.1,20),deTimeout:number('de-timeout',2,60)*1000,e6:$('e6').checked,twoPass:data.twoPass,codec:window.Lzo};}
+  function board(info){state.fields=info.fields;$('board-uid').textContent=info.uid;$('board-appid').textContent=info.appid;$('board-geometry').textContent=info.geometry;$('board-wake').textContent=info.wake+' · 7-bit';}
+  function progress(value){$('operation-title').textContent=value.phase==='upload'?'正在传图':'正在刷新';$('operation-detail').textContent=value.phase==='upload'?'图片传输中':'刷新进行中，请保持线圈位置不动';$('progress-label').textContent=value.label;if(value.value===null)$('progress').removeAttribute('value');else $('progress').value=value.value;}
+  function operationLog(level,stage,text){log(level,stage,text);if(state.busy){$('operation-title').textContent=stage==='寻卡'?'等待驱动板':stage==='传图'?'正在传图':stage==='刷新'?'正在刷新':stage==='结果'?'刷新周期结束':stage;$('operation-detail').textContent=text;}}
+  async function rfOff(){if(!state.pn)return;state.pn.signal=null;try{await state.pn.setRF(false);}catch(e){log('WARN','射频','未能确认关场：'+e.message+'；请断开读写器 USB。');}}
+  $('connect').onclick=async()=>{if(state.busy||state.gate||state.io)return;state.gate=true;lock();let port;try{port=await navigator.serial.requestPort();}catch(e){if(e.name!=='NotFoundError')notice('无法选择串口：'+e.message,true);state.gate=false;lock();return;}
+    state.busy=true;lock();let io;
+    try{io=new C.SerialIO(port);await io.open(Number($('baud').value));const pn=new C.Pn532(io);await pn.init();state.io=io;state.pn=pn;log('SUCCESS','连接','PN532 兼容读写器已连接，固件 '+pn.firmware+'；射频已关闭。');notice('读写器已连接');setConnection(true);}
+    catch(e){await io?.close();notice('连接失败：'+e.message,true);state.io=state.pn=null;}
+    finally{state.busy=false;state.gate=false;setConnection(!!state.pn);}if(state.pn)await operate('probe');
+  };
+  $('disconnect').onclick=async()=>{if(state.busy||state.gate)return;state.busy=true;lock();try{await rfOff();await state.io?.close();}finally{state.io=state.pn=null;state.busy=false;setConnection(false);notice('已断开读写器');}};
+  navigator.serial?.addEventListener('disconnect',e=>{if(state.io&&e.target===state.io.port){state.io.error=Error('读写器 USB 已断开');state.io.notify();state.abort?.abort();if(!state.busy){const io=state.io;state.io=state.pn=null;io.close();setConnection(false);}notice('读写器已断开，当前操作不自动重试',true);}});
+  function confirmWrite(p,options){$('confirm-screen').textContent=p.name;$('confirm-risk').checked=false;$('confirm-write').disabled=true;$('split-warning').hidden=!['auto','two','first','second'].includes(options.passes)||!data.twoPass[p.id];$('confirm-dialog').showModal();return new Promise(resolve=>{
+    const finish=value=>{$('confirm-dialog').close();$('confirm-dialog').onclose=null;$('confirm-dialog').oncancel=null;resolve(value);};
+    $('confirm-risk').onchange=()=>$('confirm-write').disabled=!$('confirm-risk').checked;$('confirm-write').onclick=()=>finish($('confirm-risk').checked);$('confirm-cancel').onclick=$('confirm-close').onclick=()=>finish(false);$('confirm-dialog').oncancel=e=>{e.preventDefault();finish(false);};
+  });}
+  async function operate(action){if(state.busy||state.gate||!state.pn)return;state.gate=true;lock();let options,p;
+    try{options=settings();p=state.profile;if(action!=='probe'&&!state.selectionReady)throw Error('请先读取 D1 并确认屏幕，或切换到手动选择');if(action!=='probe'&&p.requires_e6_wiring_confirmation&&!options.e6)throw Error('请先核对并确认六色屏第 16 脚接线');
+      if(action==='send'&&(!state.prepared||state.prepared.revision!==state.revision))throw Error('图片仍在处理中，请稍后');
+      if(action!=='probe'&&action!=='refresh'&&!options.keep&&!(await confirmWrite(p,options)))return;
+      state.busy=true;state.abort=new AbortController();state.pn.signal=state.abort.signal;
+      $('operation-message').hidden=true;$('operation-dialog').classList.add('running');$('operation-title').textContent='等待驱动板';$('operation-detail').textContent='请将驱动板线圈贴稳在读写器感应区';$('progress-label').textContent='';$('progress').value=0;$('cancel-operation').textContent='取消';$('operation-dialog').showModal();lock();
+      const fmsc=new C.Fmsc(state.pn,{log:operationLog,progress,info:board});fmsc.statuses=data.statuses;
+      try{if(action==='probe'){await fmsc.connect(options);detectScreen();const access=await fmsc.apdu('D8（不验证 PIN）',C.D8,{required:false});operationLog('SUCCESS','只读检查',`身份检查完成，D8=${access.sw.toString(16).toUpperCase()}；未认证、未写配置、未传图。`);}
+        else{let planes=state.prepared?.planes.map(v=>v.slice());if(action==='clear'){const palette=C.COLORS[p.color_name],white=palette.findIndex(c=>c.every(v=>v===255));planes=C.pack(new Uint8Array(p.width*p.height).fill(white),p);}await sleepFrame();await fmsc.run(action,p,planes,options);}
+        $('operation-message').textContent=action==='probe'?'只读检查结束。':'驱动板已结束忙状态；请检查实际画面和颜色。';$('operation-message').className='notice success';$('operation-message').hidden=false;$('progress').value=1;notice(action==='probe'?'D1 已读取，请确认屏幕并选择图片':'刷新周期结束，请确认实际画面');$('operation-dot').className='status-dot on';if(action==='probe')$('operation-dialog').close();
+      }catch(e){const stopped=e.name==='AbortError';const text=stopped?'已取消；已执行的写入无法自动撤销。':e.message;log(stopped?'WARN':'ERROR',fmsc.stage,text);$('operation-title').textContent=stopped?'已取消':'操作未完成';$('operation-detail').textContent=stopped?'已停止当前流程':'未自动重试认证、写入或刷新';$('operation-message').textContent=text;$('operation-message').className=stopped?'notice':'notice error';$('operation-message').hidden=false;notice(stopped?'已取消':'操作未完成，日志已保留',!stopped);}
+      finally{await rfOff();state.pn.signal=null;state.busy=false;state.abort=null;$('operation-dialog').classList.remove('running');$('cancel-operation').textContent='关闭';if(state.io?.error){await state.io.close();state.io=state.pn=null;setConnection(false);}}
+    }catch(e){notice(e.message,true);}finally{state.gate=false;lock();}}
+  function sleepFrame(){return new Promise(resolve=>requestAnimationFrame(()=>resolve()));}
+  function cancelOperation(){if(state.busy){state.abort?.abort();log('WARN','取消','已请求停止，正在尝试关闭射频场。');}if($('operation-dialog').open)$('operation-dialog').close();}
+  $('cancel-operation').onclick=$('operation-close').onclick=cancelOperation;$('operation-dialog').oncancel=e=>{e.preventDefault();cancelOperation();};
+  $('send').onclick=()=>operate('send');$('clear').onclick=()=>operate('clear');$('refresh').onclick=()=>operate('refresh');$('probe').onclick=()=>operate('probe');
+  window.addEventListener('beforeunload',e=>{if(state.busy){e.preventDefault();e.returnValue='';}});
+  if(!serialAvailable){$('browser-notice').hidden=false;$('browser-notice').textContent=mobile?'手机版不支持连接读写器或使用手机 NFC 刷屏。请在电脑 Chrome / Edge 中打开，并通过 USB 连接 PN532 / PCR532；此处仅可编辑图片。':'当前环境无法访问 Web Serial。请使用桌面 Chrome / Edge，通过本地 HTML 文件、localhost 或 HTTPS 打开，并通过 USB 连接 PN532 / PCR532。图片编辑仍可使用。';}
+  log('INFO','就绪','离线工作台 v'+data.version+'；图片和日志仅在本地处理。');
+  filterScreens(preferences.screen||'panel_generic_33');labels();loadImage(data.examples[0].image,data.examples[0].name).catch(e=>notice(e.message,true));lock();
+  // Exposed state contains no serial permissions; tests exercise the same public operation buttons.
+  window.InkNfcApp={state,data,render,schedule,composed};
+})();

@@ -8,7 +8,9 @@
 
 `probe` reads board identity and access state without authentication, configuration or upload. `prepare` creates a local preview without opening a serial port.
 
-`--screen` selects and installs a complete recipe by default. Add `--use-stored-driver` to select only the image format without writing DA/DB; refresh then uses the current stored driver. Filters such as `--ic SSD1683 --resolution 400x300 --color bwr` are also supported. Multiple matches require an explicit panel name. Changing dimensions alone cannot adapt a different panel.
+D1 is read first to match the stored image layout. Omit `--screen` for a unique match, or specify it to resolve ambiguity. Filters such as `--ic SSD1683 --resolution 400x300 --color bwr` remain available. `--screen` and custom profiles select only the image format by default; `--use-stored-driver` can make preservation explicit. D1 does not expose the complete driver or identify the physical glass.
+
+Only `--overwrite-driver` permits DA/DB replacement and requires an explicit `--screen` or `--profile-file`. A mismatch stops before authentication and upload. `--yes` only skips confirmation, never authorizes replacement. Changing dimensions alone cannot adapt an unknown panel.
 
 `--board auto` tries `26`, `52`, `7A`, `7D` and validates board information. `--board huawei` restricts activation to Huawei Nova boards; `--board iphone` remains a compatibility parameter for standard-wake FMSC boards.
 
@@ -43,7 +45,7 @@ Compression cannot expand storage. Undeclared D3 support stops the operation bef
 ## A0 / A1 Segmented Refresh
 
 ```sh
-python -m ink_nfc_fmsc send picture.png --screen huawei-a1 --board iphone --passes two --port COMxx
+python -m ink_nfc_fmsc send picture.png --screen huawei-a1 --overwrite-driver --board iphone --passes two --port COMxx
 ```
 
 `--passes auto` follows the capacity budget; `full` requires one full frame; `two` uses two halves; `first` and `second` refresh one half. Each half reuses slot 0 with 52992 decoded bytes. A failed first half stops the operation.
@@ -54,7 +56,7 @@ Default conservative budgets are 80000 bytes for standard-wake boards and 200000
 
 ## Configuration and Safety
 
-Omitting `--screen` and a custom profile preserves the stored driver without DB/DA writes. Alternatively, specify `--screen huawei-a1 --use-stored-driver` to choose an image format without replacing the driver. The stored configuration must match the physical panel. Ambiguous image formats stop execution; narrow candidates using controller, resolution and color filters. `--data-format linear` only compares an existing A0 layout; it cannot identify A0/A1. `native` uses the native row mapping. Preserved drivers cannot be combined with segmented configuration, and this mode cannot restore an overwritten factory driver.
+Stored drivers are preserved by default, including when specifying a screen. The stored configuration must match the physical glass. Ambiguity stops execution; select manually or narrow candidates by controller, resolution and color. `--data-format linear` only compares an existing A0 layout; it cannot identify A0/A1. `native` uses the native row mapping. Preservation cannot restore overwritten data or be combined with segmented configuration. Splitting requires `--overwrite-driver` and leaves a half-frame recipe rather than the factory recipe.
 
 `--uid` locks the board identity. `--pin` supplies a known Huawei PIN without guessing or repeated attempts. `--profile-file` imports a complete advanced recipe whose panel and wiring must be verified by the user.
 

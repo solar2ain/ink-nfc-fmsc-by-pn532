@@ -1,0 +1,54 @@
+# Browser App
+
+[中文](README.md) | [English](README.en.md)
+
+## Open and Connect
+
+Use the [online WebUI](https://solar2ain.github.io/ink-nfc-fmsc-by-pn532/) with a **computer and a PN532 / PCR532 connected over USB**. Phone browsers and built-in phone NFC cannot refresh panels. Image processing remains local.
+
+Download `index.html` and open it in desktop Chrome or Edge. This one file includes the page, panel recipes, image processing and compression. It requires no Python, server, additional files or online dependencies.
+
+Connect a PN532 / PCR532 UART reader using the connect button. Connection first reads D1 to match the image format, without PIN authentication, configuration writes or refresh. The operating system must recognize the port. Close Python, terminals or other apps holding it. PC/SC and direct SPI/I2C readers are not supported.
+
+The page checks Web Serial and secure-context availability. Localhost and HTTPS hosting are also possible; ordinary remote HTTP is not. Mobile hardware connection is disabled. Safari and policy-restricted browsers may lack serial access; local image editing remains available.
+
+## Images and Panels
+
+D1 selection is automatic only for a unique match. Select among multiple candidates, or switch to manual panel selection when there is no match. D1 describes the stored layout, not the complete driver or physical glass. Different controllers and A0/A1 may share D1 fields; the app does not guess.
+
+After confirming the image format, open, drop or paste an image, or choose the original Mountain and Sea / Light and Distance illustrations in the sample gallery. The editor supports panning, crop/contain/stretch, zoom, rotation, mirroring, brightness, contrast, dithering and presets. Drawing and erasing retain the current preview and support undo/redo. Export as PNG. Manual selection and image editing also work without hardware.
+
+Test patterns use landscape composition and are converted to panel-native pixels. Solid fills use native colors; clearing uploads native white without photographic correction. D3 + LZO is the default. Advanced settings expose D2, packet pacing and refresh timing. The default DE target rate is 9 Hz.
+
+## Preserve the Factory Driver
+
+Overwrite is off by default; DA/DB are not written. Manual selection also determines only the image format. A mismatch stops before authentication and upload, rather than automatically replacing a driver.
+
+Some factory A1/A1.1 boards expose a 768x552 slot layout. Select `JD79665AA-552x768-BWRY-A1` (`huawei-a1`) for that layout. The tool's custom `huawei-a1.1` recipe uses a 768x600, 115200-byte frame with 48 white padding rows; it is not interchangeable with the factory format. Selection does not identify the physical panel automatically.
+
+> [!CAUTION]
+> Only explicitly enabling driver overwrite and confirming its risk permits DA/DB writes. This replaces factory settings and the refresh sequence, which this tool cannot restore. Confirmation does not validate hardware, wiring or power. Leave overwrite off if factory-data loss is unacceptable.
+
+## Power, Splitting and Errors
+
+Finding a board or completing upload does not prove sufficient sustained power. Keep the coil fixed and check the final image and colors. `68CA` is a board-reported low-voltage warning; `RF_TIMEOUT` alone does not establish power loss.
+
+Compression does not expand image storage. Conservative budgets match the CLI: 80000 bytes for standard-wake boards and 200000 bytes for Huawei private-wake boards, not measured capacities. Preservation mode never rewrites a driver to enable splitting. Only existing experimental A0/A1 split recipes are included; preservation of the other half is not guaranteed. A1.1 has no split recipe.
+
+Verify independent pin-16 wiring and confirm it before using six-color panels. Never assume pins 15 and 16 can both connect to 3.3V.
+
+Cancellation stops the flow and attempts RF-off; previous writes cannot be rolled back. PINs, data writes and D4 are not retried automatically. Logs remain available after closing the operation dialog and can be cleared or exported; PIN values are not exported. Disconnect reader USB if RF-off cannot be confirmed. Closing the browser does not guarantee a complete refresh.
+
+## Rebuild and Test
+
+After installing CLI dependencies, run from the repository root:
+
+```sh
+python tools/build_webui.py
+node --test web/tests/core.test.cjs
+python -m pytest tests/test_webui.py
+npm install --prefix web
+node web/tests/browser.cjs
+```
+
+Browser tests require Node.js, Playwright and an installed Chrome. The generated `index.html` is standalone. See [third-party notices](THIRD_PARTY_NOTICES.md).

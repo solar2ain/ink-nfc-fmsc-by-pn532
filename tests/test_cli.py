@@ -61,7 +61,7 @@ def test_send_test_generates_preview_and_uses_normal_upload(tmp_path, alias, boa
 
     with patch("ink_nfc_fmsc.cli.Device", factory):
         assert main(["send-test", "--screen", alias, "--board", board, "--port", "SIM",
-                     "--log-dir", str(tmp_path), "--yes"]) == 0
+                     "--log-dir", str(tmp_path), "--overwrite-driver", "--yes"]) == 0
     sent = devices[0].session.sent
     assert any(p[1] == 0xD3 for p in sent)
     assert sum(p[1] == 0xD4 for p in sent) == passes

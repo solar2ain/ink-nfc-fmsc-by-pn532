@@ -18,7 +18,7 @@ NFC power delivery may not satisfy refresh load, particularly for high-resolutio
 
 `6985` means conditions are not satisfied. Auto detection of a Huawei board permits one known-PIN attempt; there is no guessing or repeated retry. Verify board mode, UID and any PIN you set yourself.
 
-Configuration errors require checking controller, resolution, colors and wiring. Do not change dimensions alone. Omitting `--screen` preserves the stored driver, which must match the physical panel. Use controller, resolution or color filters when matching is ambiguous. Selecting `--screen` replaces configuration and cannot restore the original driver.
+Configuration errors require checking controller, resolution, colors and wiring, not just image dimensions. D1 is read first and drivers are preserved by default. Confirm ambiguous formats with `--screen` or filters. Selecting a screen never authorizes replacement; a mismatch stops unless explicit `--overwrite-driver` permits DA/DB writes. `--yes` only skips confirmation. Factory drivers cannot be restored after replacement.
 
 ## Idle Response but Incomplete Image
 

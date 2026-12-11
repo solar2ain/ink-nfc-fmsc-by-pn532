@@ -9,13 +9,13 @@ from pathlib import Path
 from serial.tools import list_ports
 
 from . import __version__
-from .catalog import asset_json, screens, select_screen
+from .catalog import asset_json, screens, select_screen, stored_candidates, stored_layout_compatible
 from .console import Console, configure_output, format_message
 from .device import BOARD_NAMES, Device, RunLog, Settings
 from .image_processing import IMAGE_ALGORITHMS, PROCESSING_PRESETS, ImageProcessOptions
 from .images import SOLID_COLORS, prepare_image, solid_color, test_pattern
 from .plans import jobs_for
-from .protocol import D8, stored_scan_compatible
+from .protocol import D8
 from .user_messages import failure_description, stage_label
 
 
@@ -135,8 +135,11 @@ def parser():
             sub.add_argument("fill_color", type=str.casefold, choices=tuple(SOLID_COLORS),
                              help="单色名称；必须是所选屏幕支持的原生颜色")
         screen_options(sub)
-        sub.add_argument("--use-stored-driver", action="store_true",
-                         help="使用板内已存驱动，不写 DA/DB；--screen 仅选择图像格式，仍检查配置是否匹配")
+        policy = sub.add_mutually_exclusive_group()
+        policy.add_argument("--overwrite-driver", action="store_true",
+                            help="显式允许覆盖 DA/DB 原厂配置，无法还原；必须同时明确选择屏幕")
+        policy.add_argument("--use-stored-driver", action="store_true",
+                            help="保留板内驱动（默认行为）；--screen 仅选择图像格式")
         hardware_options(sub)
         upload_options(sub)
         image_options(sub, processing=name not in ("send-test", "send-color"))
@@ -179,8 +182,8 @@ def stored_screen(args, fields):
             raise ValueError("Use --resolution OR --width/--height")
         width, height = args.resolution
     candidates = []
-    for screen in screens():
-        if not screen.supported or (args.ic and not screen.matches_controller(args.ic)):
+    for screen in stored_candidates(fields, allow_half=args.command == "refresh"):
+        if args.ic and not screen.matches_controller(args.ic):
             continue
         if getattr(args, "data_format", "native") == "linear" and screen.id != "huawei_a0_jd79665":
             continue
@@ -188,17 +191,12 @@ def stored_screen(args, fields):
                 or (height is not None and screen.value["height"] != height)
                 or (args.color and screen.color != args.color)):
             continue
-        geometry = bytes.fromhex(screen.value["expected_d1_a0"])
-        scan = bytes.fromhex(screen.value["expected_d1_a1"])
-        half = (args.command == "refresh" and screen.id in asset_json("two-pass.json")
-                and fields.get(0xA0) == bytes.fromhex("F0C72003000228"))
-        if (fields.get(0xA0) == geometry or half) and stored_scan_compatible(fields, geometry, scan):
-            candidates.append(screen)
+        candidates.append(screen)
     if len(candidates) != 1:
         names = ", ".join(s.name for s in candidates)
         raise ValueError("已存配置无法唯一确定图像格式，未写入配置或刷新。"
                          "请用 --screen 配合 --use-stored-driver 明确图像格式，或用 --ic、--resolution、--color 筛选；"
-                         "需要更换驱动时再指定 --screen。" + (f"候选：{names}" if names else "没有匹配型号。"))
+                         "需要更换驱动时显式指定 --screen 和 --overwrite-driver。" + (f"候选：{names}" if names else "没有匹配型号。"))
     return candidates[0]
 
 
@@ -258,8 +256,7 @@ def parse_args(argv=None):
     if hasattr(args, "transport") and args.transport is None:
         args.transport = "d3"
     if args.command in ("send", "send-test", "send-color", "clear", "refresh"):
-        args.keep_driver = (args.command == "refresh" or args.use_stored_driver
-                            or not (args.screen or args.profile_file))
+        args.keep_driver = not getattr(args, "overwrite_driver", False)
     return args
 
 
@@ -360,16 +357,12 @@ def main(argv=None):
             say(f"预览已生成：{args.output.resolve() / 'preview.png'}；共 {len(jobs)} 段，本次没有连接读写器。", level="success", stage="预览")
             return 0
         screen = None
+        if not getattr(args, "keep_driver", True) and not (args.screen or args.profile_file):
+            raise ValueError("--overwrite-driver 必须同时指定 --screen 或 --profile-file；不能自动猜测要覆盖的驱动。")
         if args.command != "probe" and (args.screen or args.profile_file):
             screen = selected(args) if args.command == "refresh" else native_screen(args)
             validate_operation(args, screen)
         settings = serial_settings(args)
-        if screen is not None:
-            if not confirm_operation(args, screen, console):
-                say("已取消，未连接读写器或写入配置。", level="warning", stage="结果")
-                return 0
-            if args.command in ("send", "send-test", "send-color", "clear"):
-                planes, preview = prepare(args, screen)
         logger = RunLog(args.log_dir)
         logger.update(operation=args.command, version=__version__,
                       use_stored_driver=getattr(args, "keep_driver", False))
@@ -389,7 +382,9 @@ def main(argv=None):
                 value = {"uid": device.activation.uid.hex().upper(), "board": device.board, "board_name": BOARD_NAMES[device.board],
                          "wake": f"{device.activation.wake_command:02X}", "d8_sw": f"{access.sw:04X}", "meaning": access.meaning,
                          "capacity_budget": device.capacity, "capacity_measured": False,
-                         "fields": {f"{k:02X}": v.hex().upper() for k, v in device.fields.items()}, "log": str(logger.path.resolve())}
+                         "fields": {f"{k:02X}": v.hex().upper() for k, v in device.fields.items()},
+                         "screen_candidates": [s.name for s in stored_candidates(device.fields)],
+                         "physical_screen_identified": False, "log": str(logger.path.resolve())}
                 logger.finish("checked", d8_sw=value["d8_sw"])
                 if args.json:
                     print(json.dumps(value, ensure_ascii=True, indent=2))
@@ -397,6 +392,10 @@ def main(argv=None):
                     text = "需要认证，传图时会自动处理" if access.sw == 0x6985 else access.meaning
                     message = f"访问检查：{text}（D8={access.sw:04X}）；本次没有更改配置或刷屏。"
                     say(message, level="success" if access.sw == 0x9000 else "warning", stage="权限")
+                    names = value["screen_candidates"]
+                    say("D1 图像格式" + (f"匹配：{names[0]}" if len(names) == 1 else
+                        f"有多个候选：{', '.join(names)}" if names else "没有匹配型号，请手动选择。"), stage="屏幕")
+                    say("D1 反映板内已存布局，不能确认当前连接的实体屏幕。", level="warning", stage="屏幕")
                     say(f"日志：{logger.text_path.resolve()}", stage="日志")
                 return 0
             if screen is None:
@@ -404,15 +403,22 @@ def main(argv=None):
                 if args.command != "refresh":
                     screen = native_screen(args, screen)
                 validate_operation(args, screen)
-                if not confirm_operation(args, screen, console):
-                    logger.finish("cancelled")
-                    say("已取消；仅读取了驱动板配置，未认证、传图或写入驱动。", level="warning", stage="结果")
-                    return 0
-                logger.update(screen=screen.name, screen_label=screen.name,
-                              resolution=[screen.value["width"], screen.value["height"]], color=screen.color)
-                say(f"保留已存驱动；图像格式：{screen.name}。请勿更换屏幕。", stage="准备")
-                if args.command in ("send", "send-test", "send-color", "clear"):
-                    planes, preview = prepare(args, screen)
+                say(f"D1 匹配图像格式：{screen.name}；不代表已识别实体屏幕。", stage="屏幕")
+            if args.keep_driver and not stored_layout_compatible(screen, device.fields, allow_half=args.command == "refresh"):
+                raise ValueError("驱动板配置与所选屏幕不一致："
+                    f"D1 A0={device.fields[0xA0].hex().upper()}，期望 {screen.value['expected_d1_a0']}；"
+                    f"A1={device.fields[0xA1].hex().upper()}，期望 {screen.value['expected_d1_a1']}；"
+                    f"图槽 {device.fields[0xB1][0]}/{screen.value['planes']}。"
+                    "未认证、传图或刷新。请核对型号；确需更换驱动时须显式添加 --overwrite-driver，"
+                    "这会覆盖原厂配置且无法还原；--yes 不能授权覆盖。")
+            logger.update(screen=screen.name, screen_label=screen.name,
+                          resolution=[screen.value["width"], screen.value["height"]], color=screen.color)
+            if not confirm_operation(args, screen, console):
+                logger.finish("cancelled")
+                say("已取消；仅读取了驱动板配置，未认证、传图或写入驱动。", level="warning", stage="结果")
+                return 0
+            if args.command in ("send", "send-test", "send-color", "clear"):
+                planes, preview = prepare(args, screen)
             if args.command == "refresh":
                 # Empty planes mark needed slots; no image data is ever sent in this mode.
                 white_planes, _ = prepare_image(screen, white=True)

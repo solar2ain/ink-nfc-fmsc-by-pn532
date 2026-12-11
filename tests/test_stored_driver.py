@@ -98,6 +98,8 @@ def command(tmp_path, operation="clear", screen="huawei-a0", *, stored=True, **o
     args += ["--screen", screen, "--port", "SIM", "--yes", "--log-dir", str(tmp_path / "logs")]
     if stored:
         args.append("--use-stored-driver")
+    else:
+        args.append("--overwrite-driver")
     for name, value in options.items():
         args += ["--" + name.replace("_", "-"), str(value)]
     return args
@@ -143,7 +145,7 @@ def test_standard_wake_board_can_use_stored_ssd_driver(tmp_path, monkeypatch, op
 
 
 @pytest.mark.parametrize("screen", ["huawei-a0", "huawei-a1"])
-def test_explicit_screen_without_flag_still_installs_driver(tmp_path, monkeypatch, screen):
+def test_explicit_overwrite_installs_driver(tmp_path, monkeypatch, screen):
     devices = simulated_device(monkeypatch, screen)
     assert cli.main(command(tmp_path, screen=screen, stored=False)) == 0
     sent = devices[0].session.sent
@@ -200,19 +202,20 @@ def test_a0_linear_format_is_available_with_explicit_screen_and_stored_driver(tm
     assert not any(apdu[1] in (0xDA, 0xDB) for apdu in devices[0].session.sent)
 
 
-def test_cancelled_confirmation_does_not_open_hardware(tmp_path, monkeypatch):
+def test_cancelled_confirmation_reads_only_d1(tmp_path, monkeypatch):
     devices = simulated_device(monkeypatch, "huawei-a0")
     monkeypatch.setattr(cli.sys, "stdin", SimpleNamespace(isatty=lambda: True))
     monkeypatch.setattr("builtins.input", lambda _prompt: "n")
     args = command(tmp_path)
     args.remove("--yes")
     assert cli.main(args) == 0
-    assert devices == []
+    assert devices[0].session.sent == [D1] and not devices[0].reader.rf_on
 
 
 def test_default_stored_inference_and_format_safety_are_unchanged():
     assert cli.parse_args(["clear"]).keep_driver
-    assert not cli.parse_args(["clear", "--screen", "huawei-a0"]).keep_driver
+    assert cli.parse_args(["clear", "--screen", "huawei-a0"]).keep_driver
+    assert not cli.parse_args(["clear", "--screen", "huawei-a0", "--overwrite-driver"]).keep_driver
     args = cli.parse_args(["clear", "--screen", "huawei-a1", "--use-stored-driver", "--data-format", "linear"])
     with pytest.raises(ValueError, match="only applies to Huawei A0"):
         cli.native_screen(args)
