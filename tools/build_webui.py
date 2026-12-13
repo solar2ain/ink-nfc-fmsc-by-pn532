@@ -34,12 +34,9 @@ def build():
             "algorithms": [vars(v) for v in IMAGE_ALGORITHMS], "presets": PROCESSING_PRESETS,
             "statuses": {f"{k:04X}": v for k, v in STATUS.items()}, "processor": processor,
             "icons": json.loads(web.joinpath("vendor/icons.json").read_text(encoding="utf-8"))["icons"],
-            "examples": [{"name": name, "description": description,
-                          "image": "data:image/png;base64," + base64.b64encode(
-                              ROOT.joinpath("assets/examples", filename).read_bytes()).decode()}
-                         for name, description, filename in [
-                             ("山海相逢", "山海之间，一叶远航。", "mountain-sea.png"),
-                             ("灯下远方", "一页书，一盏灯，一片更辽阔的世界。", "light-and-distance.png")]],
+            "examples": [{**sample, "image": "data:image/png;base64," + base64.b64encode(
+                              ROOT.joinpath("assets/examples/samples", sample["file"]).read_bytes()).decode()}
+                         for sample in json.loads(ROOT.joinpath("assets/examples/samples/manifest.json").read_text(encoding="utf-8"))],
             "licences": notes}
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     lzo = web.joinpath("vendor/lzo1x.cjs").read_text(encoding="utf-8")

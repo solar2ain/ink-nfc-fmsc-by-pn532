@@ -2,6 +2,12 @@
 
 [中文](RELEASE_NOTES.md) | [English](RELEASE_NOTES.en.md)
 
+## WebUI Update · 2026-12-13
+
+- Added 18 resolution-matched BWR/BWRY/E6 examples. Four-color D1 previews select Autumn Path without replacing uploaded pictures or drawings.
+- Strokes appear in an independent drawing layer before dithering; new strokes are accepted while earlier processing is pending.
+- Ambiguous D1 candidates may update the shared size/palette preview, but upload still requires image-format confirmation and never installs a driver automatically.
+
 ## 0.2.0 · 2026-12-11
 
 - Added an offline, single-file WebUI: open `web/index.html` and connect PN532 / PCR532 over Web Serial, without Python or a local server.

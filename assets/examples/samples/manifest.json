@@ -1,0 +1,182 @@
+[
+  {
+    "id": "bwr-400x300",
+    "name": "山海相逢",
+    "color": "bwr",
+    "width": 400,
+    "height": 300,
+    "native": true,
+    "file": "bwr-400x300.png",
+    "description": "黑白红 · 400×300"
+  },
+  {
+    "id": "bwr-768x552",
+    "name": "山海相逢",
+    "color": "bwr",
+    "width": 768,
+    "height": 552,
+    "native": true,
+    "file": "bwr-768x552.png",
+    "description": "黑白红 · 768×552"
+  },
+  {
+    "id": "bwr-250x128",
+    "name": "山海相逢",
+    "color": "bwr",
+    "width": 250,
+    "height": 128,
+    "native": true,
+    "file": "bwr-250x128.png",
+    "description": "黑白红 · 250×128"
+  },
+  {
+    "id": "bwr-240x240",
+    "name": "山海相逢",
+    "color": "bwr",
+    "width": 240,
+    "height": 240,
+    "native": true,
+    "file": "bwr-240x240.png",
+    "description": "黑白红 · 240×240"
+  },
+  {
+    "id": "bwr-400x400",
+    "name": "山海相逢",
+    "color": "bwr",
+    "width": 400,
+    "height": 400,
+    "native": true,
+    "file": "bwr-400x400.png",
+    "description": "黑白红 · 400×400"
+  },
+  {
+    "id": "bwr-720x480",
+    "name": "山海相逢",
+    "color": "bwr",
+    "width": 720,
+    "height": 480,
+    "native": true,
+    "file": "bwr-720x480.png",
+    "description": "黑白红 · 720×480"
+  },
+  {
+    "id": "bwry-400x300",
+    "name": "秋日山径",
+    "color": "bwry",
+    "width": 400,
+    "height": 300,
+    "native": true,
+    "file": "bwry-400x300.png",
+    "description": "黑白黄红 · 400×300"
+  },
+  {
+    "id": "bwry-768x552",
+    "name": "秋日山径",
+    "color": "bwry",
+    "width": 768,
+    "height": 552,
+    "native": true,
+    "file": "bwry-768x552.png",
+    "description": "黑白黄红 · 768×552"
+  },
+  {
+    "id": "bwry-250x128",
+    "name": "秋日山径",
+    "color": "bwry",
+    "width": 250,
+    "height": 128,
+    "native": true,
+    "file": "bwry-250x128.png",
+    "description": "黑白黄红 · 250×128"
+  },
+  {
+    "id": "bwry-240x240",
+    "name": "秋日山径",
+    "color": "bwry",
+    "width": 240,
+    "height": 240,
+    "native": true,
+    "file": "bwry-240x240.png",
+    "description": "黑白黄红 · 240×240"
+  },
+  {
+    "id": "bwry-400x400",
+    "name": "秋日山径",
+    "color": "bwry",
+    "width": 400,
+    "height": 400,
+    "native": true,
+    "file": "bwry-400x400.png",
+    "description": "黑白黄红 · 400×400"
+  },
+  {
+    "id": "bwry-720x480",
+    "name": "秋日山径",
+    "color": "bwry",
+    "width": 720,
+    "height": 480,
+    "native": true,
+    "file": "bwry-720x480.png",
+    "description": "黑白黄红 · 720×480"
+  },
+  {
+    "id": "e6-400x300",
+    "name": "灯下远方",
+    "color": "e6",
+    "width": 400,
+    "height": 300,
+    "native": true,
+    "file": "e6-400x300.png",
+    "description": "六色 · 400×300"
+  },
+  {
+    "id": "e6-768x552",
+    "name": "灯下远方",
+    "color": "e6",
+    "width": 768,
+    "height": 552,
+    "native": true,
+    "file": "e6-768x552.png",
+    "description": "六色 · 768×552"
+  },
+  {
+    "id": "e6-250x128",
+    "name": "灯下远方",
+    "color": "e6",
+    "width": 250,
+    "height": 128,
+    "native": true,
+    "file": "e6-250x128.png",
+    "description": "六色 · 250×128"
+  },
+  {
+    "id": "e6-240x240",
+    "name": "灯下远方",
+    "color": "e6",
+    "width": 240,
+    "height": 240,
+    "native": true,
+    "file": "e6-240x240.png",
+    "description": "六色 · 240×240"
+  },
+  {
+    "id": "e6-400x400",
+    "name": "灯下远方",
+    "color": "e6",
+    "width": 400,
+    "height": 400,
+    "native": true,
+    "file": "e6-400x400.png",
+    "description": "六色 · 400×400"
+  },
+  {
+    "id": "e6-720x480",
+    "name": "灯下远方",
+    "color": "e6",
+    "width": 720,
+    "height": 480,
+    "native": true,
+    "file": "e6-720x480.png",
+    "description": "六色 · 720×480"
+  }
+]

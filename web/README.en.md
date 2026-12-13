@@ -18,6 +18,10 @@ D1 selection is automatic only for a unique match. Select among multiple candida
 
 After confirming the image format, open, drop or paste an image, or choose the original Mountain and Sea / Light and Distance illustrations in the sample gallery. The editor supports panning, crop/contain/stretch, zoom, rotation, mirroring, brightness, contrast, dithering and presets. Drawing and erasing retain the current preview and support undo/redo. Export as PNG. Manual selection and image editing also work without hardware.
 
+The native-palette gallery contains 18 samples: BWR, BWRY and E6 at 400x300, 768x552, 250x128, 240x240, 400x400 and 720x480. Four-color panels select Autumn Path; six-color panels select Light and Distance. Automatic replacement affects built-in samples only, never uploaded pictures or drawings.
+
+Strokes appear immediately and are saved in a separate drawing layer before dithering. Processing starts after pen-up and includes the base image and strokes. Drawing remains available while an earlier job is pending; stale results cannot overwrite new strokes, and upload waits for the latest prepared image. Undo and redo operate on the drawing layer.
+
 Test patterns use landscape composition and are converted to panel-native pixels. Solid fills use native colors; clearing uploads native white without photographic correction. D3 + LZO is the default. Advanced settings expose D2, packet pacing and refresh timing. The default DE target rate is 9 Hz.
 
 ## Preserve the Factory Driver
