@@ -56,6 +56,14 @@ Default conservative budgets are 80000 bytes for standard-wake boards and 200000
 
 ## Configuration and Safety
 
+If a regular A0 upload shows the left and right halves swapped (not mirrored), manually select A0.1 without writing DA/DB:
+
+```sh
+python -m ink_nfc_fmsc send-test --screen huawei-a0 --data-format a0.1 --use-stored-driver --port COMxx
+```
+
+A0.1 swaps the logical halves before applying the original A0 interleave. D1 cannot distinguish it from A0. See the [issue report](https://github.com/solar2ain/ink-nfc-fmsc-by-pn532/issues/4) and the [upstream A0X discussion](https://github.com/ZhaoGY-N/huawei-nfc-eink-android-app/pull/9).
+
 Stored drivers are preserved by default, including when specifying a screen. The stored configuration must match the physical glass. Ambiguity stops execution; select manually or narrow candidates by controller, resolution and color. `--data-format linear` only compares an existing A0 layout; it cannot identify A0/A1. `native` uses the native row mapping. Preservation cannot restore overwritten data or be combined with segmented configuration. Splitting requires `--overwrite-driver` and leaves a half-frame recipe rather than the factory recipe.
 
 `--uid` locks the board identity. `--pin` supplies a known Huawei PIN without guessing or repeated attempts. `--profile-file` imports a complete advanced recipe whose panel and wiring must be verified by the user.

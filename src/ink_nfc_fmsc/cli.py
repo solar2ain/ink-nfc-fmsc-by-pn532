@@ -78,8 +78,8 @@ def upload_options(parser):
     transport.add_argument("--no-compress", dest="transport", action="store_const", const="d2",
                            help="不压缩传图，使用 D2 原始数据传输")
     parser.add_argument("--compression", choices=("lzo", "literal"), default="lzo")
-    parser.add_argument("--data-format", choices=("native", "linear"), default="native",
-                        help="A0 native includes even/odd row mapping; linear keeps logical row order")
+    parser.add_argument("--data-format", choices=("native", "linear", "a0.1"), default="native",
+                        help="A0 图像排列：native 为原始交错；linear 为连续；a0.1 为左右半屏互换后再交错")
     parser.add_argument("--confirm-e6-wiring", action="store_true", help="Pin16 is independently wired, NOT shorted to pin15/3.3V")
 
 
@@ -167,10 +167,11 @@ def native_screen(args, screen=None):
     screen = selected(args) if screen is None else screen
     if args.data_format != "native":
         if screen.id != "huawei_a0_jd79665":
-            raise ValueError("--data-format linear only applies to Huawei A0")
+            raise ValueError(f"--data-format {args.data_format} only applies to Huawei A0")
         if args.command != "prepare" and not args.keep_driver:
-            raise ValueError("--data-format linear 仅用于保留已存驱动；请添加 --use-stored-driver，或省略 --screen。")
-        screen = replace(screen, value={**screen.value, "row_mapping": "linear"})
+            raise ValueError(f"--data-format {args.data_format} 仅用于保留已存驱动；请勿使用 --overwrite-driver。")
+        mapping = "a0_half_swap" if args.data_format == "a0.1" else "linear"
+        screen = replace(screen, value={**screen.value, "row_mapping": mapping})
     return screen
 
 
@@ -185,7 +186,7 @@ def stored_screen(args, fields):
     for screen in stored_candidates(fields, allow_half=args.command == "refresh"):
         if args.ic and not screen.matches_controller(args.ic):
             continue
-        if getattr(args, "data_format", "native") == "linear" and screen.id != "huawei_a0_jd79665":
+        if getattr(args, "data_format", "native") in ("linear", "a0.1") and screen.id != "huawei_a0_jd79665":
             continue
         if ((width is not None and screen.value["width"] != width)
                 or (height is not None and screen.value["height"] != height)

@@ -56,6 +56,14 @@ python -m ink_nfc_fmsc send picture.png --screen huawei-a1 --overwrite-driver --
 
 ## 配置与安全
 
+部分 A0 屏用普通 A0 格式会左右半屏对调（非镜像）。此时可手动选 A0.1 图像排列，不写 DA/DB：
+
+```sh
+python -m ink_nfc_fmsc send-test --screen huawei-a0 --data-format a0.1 --use-stored-driver --port COMxx
+```
+
+A0.1 先交换逻辑图像的左右两半，再使用原有 A0 交错排列。D1 不能区分 A0 与 A0.1；参见 [对应的问题报告](https://github.com/solar2ain/ink-nfc-fmsc-by-pn532/issues/4)和 [A0X 上游讨论](https://github.com/ZhaoGY-N/huawei-nfc-eink-android-app/pull/9)。
+
 默认始终保留已存驱动，不写 DB/DA；指定屏幕也不会自动允许覆盖。现有配置和实际屏幕必须一致；无法唯一匹配时停止，可手动指定或按主控、分辨率和颜色筛选。`--data-format linear` 仅用于保留已有 A0 驱动时的布局对照，不能识别 A0/A1；默认 `native` 使用原生行映射。保留驱动不能与分段配置混用，也不会恢复已被覆盖的原厂驱动。分段必须显式添加 `--overwrite-driver`，最后会保留半屏配方，而非原厂配方。
 
 `--uid` 可锁定驱动板。`--pin` 仅提供自己已知的华为 PIN，不猜测或连续重试。`--profile-file` 导入完整配方属于进阶操作，使用者需确认配方和接线。

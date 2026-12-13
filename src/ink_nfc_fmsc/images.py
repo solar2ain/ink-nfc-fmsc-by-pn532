@@ -63,11 +63,14 @@ def pack_indices(indices, screen):
         scan = [indices[y * width + x] for x in range(width - 1, -1, -1) for y in range(height)]
         raw = bytes((scan[i] << 6) | (scan[i + 1] << 4) | (scan[i + 2] << 2) | scan[i + 3]
                     for i in range(0, len(scan), 4))
-        if p.get("row_mapping") == "a0_interleaved":
+        mapping = p.get("row_mapping")
+        if mapping in ("a0_interleaved", "a0_half_swap"):
             mapped = bytearray(len(raw))
             for row in range(552):
                 target = row * 2 if row < 276 else 1103 - row * 2
-                mapped[target * 192:(target + 1) * 192] = raw[row * 192:(row + 1) * 192]
+                # A0.1 swaps logical halves before the existing A0 interleave.
+                source = (row + 276) % 552 if mapping == "a0_half_swap" else row
+                mapped[target * 192:(target + 1) * 192] = raw[source * 192:(source + 1) * 192]
             raw = bytes(mapped)
         native_width, native_height = screen.controller_resolution
         # A1.1 retains the physical portrait image; extra controller Gate rows are white.

@@ -122,7 +122,7 @@
           }
           await this.io.wait(Math.min(50,Math.max(1,until-performance.now())),this.signal);
         }
-        throw Error(acknowledged?'读写器已 ACK，但命令回包超时':'读写器未返回有效 PN532 回包');
+        throw Error(acknowledged?'读写器已 ACK，但命令回包超时':'未收到 PN532 的串口 ACK 或有效回包');
       } catch(e) {
         try { await this.io.write(ACK); await sleep(100); this.io.drain(); } catch (_) {}
         throw e;
@@ -238,7 +238,7 @@
       const raw=new Uint8Array(w*h/4);let at=0;
       for(let x=w-1;x>=0;x--)for(let y=0;y<h;y+=4)raw[at++]=(indices[y*w+x]<<6)|(indices[(y+1)*w+x]<<4)|(indices[(y+2)*w+x]<<2)|indices[(y+3)*w+x];
       let mapped=raw;
-      if(p.row_mapping==='a0_interleaved'){mapped=new Uint8Array(raw.length);for(let r=0;r<552;r++){const target=r<276?r*2:1103-r*2;mapped.set(raw.slice(r*192,(r+1)*192),target*192);}}
+      if(['a0_interleaved','a0_half_swap'].includes(p.row_mapping)){mapped=new Uint8Array(raw.length);for(let r=0;r<552;r++){const target=r<276?r*2:1103-r*2,source=p.row_mapping==='a0_half_swap'?(r+276)%552:r;mapped.set(raw.subarray(source*192,(source+1)*192),target*192);}}
       const padded=new Uint8Array(p.plane_bytes).fill(85);padded.set(mapped);return [padded];
     }
     let data=indices;
@@ -319,6 +319,7 @@
       this.fields=f;
     }
     async run(action,p,planes,options) {
+      if(p.stored_only&&!options.keep&&action!=='refresh')throw Error('此选项只调整图像格式，不能覆盖内置驱动');
       await this.connect(options);
       if(p.requires_e6_wiring_confirmation&&!options.e6)throw Error('请先确认六色屏第 16 脚已独立接线');
       const capacity=options.capacity||this.capacity;let work;
@@ -338,9 +339,12 @@
         if(job.packets.length)this.status('传图',`${job.name}：${job.packets.length} 包，${options.transport==='d2'?'原始':'LZO 压缩'}传输...`);
         for(let i=0;i<job.packets.length;i++) {
           if(i)await sleep(options.packetDelay||0,this.pn.signal);
-          await this.apdu(`传图 ${i+1}/${job.packets.length}`,job.packets[i],{quiet:true});
+          const label=`传图 ${i+1}/${job.packets.length}`;
+          try{await this.apdu(label,job.packets[i],{quiet:true});}
+          catch(e){if(e.name==='AbortError'||e.message.startsWith(label))throw e;throw Error(label+'：'+e.message);}
           this.progress({phase:'upload',value:(i+1)/job.packets.length,label:`${job.name} · ${i+1}/${job.packets.length}`});
         }
+        if(job.packets.length)this.status('传图',`${job.name}：${job.packets.length}/${job.packets.length} 包已收到确认。`,'SUCCESS');
         await sleep(options.preRefresh||0,this.pn.signal);await this.observe(job,options);
       }
       this.status('结果','驱动板报告刷新周期结束，请确认实际画面是否完整、颜色是否正确。','SUCCESS');

@@ -116,7 +116,7 @@ class Screen:
         if packing == "huawei_2bpp" and p.get("invert_planes", 0):
             raise ValueError("Huawei native packed codes cannot be plane-inverted")
         mapping = p.get("row_mapping", "linear")
-        if mapping != "linear" and not (packing == "huawei_2bpp" and mapping == "a0_interleaved"):
+        if mapping != "linear" and not (packing == "huawei_2bpp" and mapping in ("a0_interleaved", "a0_half_swap")):
             raise ValueError("Unknown native row mapping")
         if packing == "huawei_2bpp" and self.controller_resolution[1] == 600 and mapping != "linear":
             raise ValueError("Padded Huawei layout requires linear controller rows")

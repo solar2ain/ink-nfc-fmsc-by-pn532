@@ -22,13 +22,15 @@ The native-palette gallery contains 18 samples: BWR, BWRY and E6 at 400x300, 768
 
 Strokes appear immediately and are saved in a separate drawing layer before dithering. Processing starts after pen-up and includes the base image and strokes. Drawing remains available while an earlier job is pending; stale results cannot overwrite new strokes, and upload waits for the latest prepared image. Undo and redo operate on the drawing layer.
 
+Canvas orientation follows the image by default and can be fixed to portrait or landscape. This changes only the editor view and pointer coordinates. The transmitted data and downloaded preview PNG remain in the panel's native layout; the rotate tool changes the actual image.
+
 Test patterns use landscape composition and are converted to panel-native pixels. Solid fills use native colors; clearing uploads native white without photographic correction. D3 + LZO is the default. Advanced settings expose D2, packet pacing and refresh timing. The default DE target rate is 9 Hz.
 
 ## Preserve the Factory Driver
 
 Overwrite is off by default; DA/DB are not written. Manual selection also determines only the image format. A mismatch stops before authentication and upload, rather than automatically replacing a driver.
 
-Some factory A1/A1.1 boards expose a 768x552 slot layout. Select `JD79665AA-552x768-BWRY-A1` (`huawei-a1`) for that layout. The tool's custom `huawei-a1.1` recipe uses a 768x600, 115200-byte frame with 48 white padding rows; it is not interchangeable with the factory format. Selection does not identify the physical panel automatically.
+For Huawei's 552-row layout, choose the physical variant from the panel list before uploading: A0, A0.1, A1, or factory 552-row A1.1. A0.1 is for A0 panels that display the two halves in the opposite order; it is not mirroring. Factory 552-row A1.1 uses the A1 image format. Neither of these two options can overwrite a driver. The custom 600-row A1.1 format cannot be used with a 552-row layout.
 
 > [!CAUTION]
 > Only explicitly enabling driver overwrite and confirming its risk permits DA/DB writes. This replaces factory settings and the refresh sequence, which this tool cannot restore. Confirmation does not validate hardware, wiring or power. Leave overwrite off if factory-data loss is unacceptable.
