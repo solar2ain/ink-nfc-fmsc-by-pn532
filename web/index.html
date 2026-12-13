@@ -14,6 +14,9 @@
 .workspace{min-height:calc(100dvh - 151px)}
 #probe{height:28px;padding:0 8px;gap:4px;flex:none}
 #probe svg{width:14px;height:14px}
+#language{width:112px;min-height:34px;padding:0 6px;border:1px solid var(--line);border-radius:4px;color:inherit;background:white}
+@media(max-width:480px){.connection #connect{width:34px;padding:0}.connection #connect span:last-child,.brand>div>span{display:none}#language{width:111px}}
+@media(max-width:360px){.topbar .brand-mark{display:none}}
 #detection-note.selection-needed{color:#785525;background:#fff8ee;border-left:2px solid #bf8d4b;padding:7px 8px}
 #screen[aria-invalid=true]{border-color:#bf8d4b}
 .editor-top.action-bar{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;min-height:54px;margin:0;padding:0 0 12px;border:0}
@@ -31,7 +34,7 @@
 <body>
 <header class="topbar">
   <div class="brand"><span class="brand-mark" data-icon="Nfc"></span><div><h1>Ink NFC</h1><span>FMSC · 墨水屏工作台</span></div></div>
-  <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection-text">未连接读写器</span><button id="connect" class="button primary"><span data-icon="Usb"></span><span>连接读写器</span></button><button id="disconnect" class="icon-button" title="断开读写器" aria-label="断开读写器" disabled><span data-icon="Unplug"></span></button></div>
+  <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection-text">未连接读写器</span><button id="connect" class="button primary"><span data-icon="Usb"></span><span>连接读写器</span></button><select id="language" title="Language / 语言" aria-label="Language / 语言"><option value="">系统语言</option><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select><button id="disconnect" class="icon-button" title="断开读写器" aria-label="断开读写器" disabled><span data-icon="Unplug"></span></button></div>
 </header>
 <p id="hardware-requirement" class="hardware-requirement">PC专用：请通过 USB 连接 PN532 或 PCR532 读写器。手机浏览器和手机自带 NFC 无法执行刷屏。</p>
 <div id="browser-notice" class="notice browser-notice" hidden></div>
@@ -373,18 +376,423 @@ exports.lzo1xCompress = lzo1xCompress;
 exports.lzo1xDecompress = lzo1xDecompress;
 return module.exports;})();
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+(() => {
+  'use strict';
+  // Chinese is the source locale. Placeholders retain the original protocol data.
+  const english={
+    "Ink NFC · 墨水屏工作台": "Ink NFC · E-paper workbench",
+    "FMSC · 墨水屏工作台": "FMSC · E-paper workbench",
+    "未连接读写器": "Reader disconnected",
+    "连接读写器": "Connect reader",
+    "断开读写器": "Disconnect reader",
+    "PC专用：请通过 USB 连接 PN532 或 PCR532 读写器。手机浏览器和手机自带 NFC 无法执行刷屏。": "PC only: connect a PN532 or PCR532 reader over USB. Mobile browsers and built-in phone NFC cannot refresh the display.",
+    "屏幕和连接设置": "Display and connection settings",
+    "屏幕": "Display",
+    "只读 D1，不传图或改写驱动": "Reads D1 without sending an image or writing the driver",
+    "读取屏幕信息": "Read display info",
+    "选择方式": "Selection",
+    "从驱动板读取 D1": "Read D1 from board",
+    "手动选择屏幕": "Select display manually",
+    "等待读取驱动板。": "Waiting to read the board.",
+    "主控": "Controller",
+    "屏幕型号": "Display model",
+    "黑白": "Black / White",
+    "黑白红": "Black / White / Red",
+    "黑白黄红": "Black / White / Yellow / Red",
+    "四级灰度": "Four gray levels",
+    "六色": "Six colors",
+    "屏幕原生颜色": "Native display colors",
+    "覆盖内置驱动": "Overwrite stored driver",
+    "保留板内驱动，不写入 DA / DB。": "Keep the stored driver; DA/DB will not be written.",
+    "已确认第 16 脚独立接线，未与第 15 脚 / 3.3V 短接": "I have verified that pin 16 is wired separately, not shorted to pin 15 or 3.3 V",
+    "驱动板": "Driver board",
+    "图槽布局": "Slot layout",
+    "寻卡": "Detection",
+    "自动 · 26 / 52 / 7A / 7D": "Auto · 26 / 52 / 7A / 7D",
+    "NFC 供电不足可能中断刷新；找到驱动板、传完图片，不代表能够完成刷屏。": "Insufficient NFC power can interrupt refresh even when detection and image transfer succeed.",
+    "连接与传输": "Connection and transfer",
+    "读写器": "Reader",
+    "PN532 / PCR532 自动兼容": "PN532 / PCR532 auto-detect",
+    "波特率": "Baud rate",
+    "寻卡方式": "Detection mode",
+    "自动": "Auto",
+    "华为 Nova · 7A / 7D": "Huawei Nova · 7A / 7D",
+    "标准 · 26 / 52": "Standard · 26 / 52",
+    "传输": "Transfer",
+    "D3 · LZO 压缩": "D3 · LZO compressed",
+    "D2 · 不压缩": "D2 · Uncompressed",
+    "分段": "Refresh passes",
+    "自动（容量不足时）": "Auto (if storage is limited)",
+    "仅整帧": "Full frame only",
+    "两段刷新": "Two passes",
+    "仅第一段": "First pass only",
+    "仅第二段": "Second pass only",
+    "充能 / ms": "Charge (ms)",
+    "包间隔 / ms": "Packet gap (ms)",
+    "刷新前 / ms": "Pre-refresh (ms)",
+    "首次 DE / ms": "First DE (ms)",
+    "DE 超时 / 秒": "DE timeout (s)",
+    "图像编辑": "Image editor",
+    "打开图片": "Open image",
+    "示例图库": "Sample gallery",
+    "载入测试图": "Load test pattern",
+    "下载屏幕预览 PNG": "Download display preview PNG",
+    "清白": "Clear",
+    "重刷已有图槽，不传图": "Refresh from stored image without uploading",
+    "传图刷新": "Send image",
+    "编辑模式": "Editing mode",
+    "移动图片": "Move image",
+    "画笔": "Brush",
+    "橡皮擦": "Eraser",
+    "顺时针旋转 90°": "Rotate 90° clockwise",
+    "左右镜像": "Flip horizontally",
+    "上下镜像": "Flip vertically",
+    "撤销画笔": "Undo stroke",
+    "重做画笔": "Redo stroke",
+    "重置图像调整": "Reset adjustments",
+    "预览就绪": "Preview ready",
+    "适应画布": "Fit to canvas",
+    "墨水屏图像预览": "E-paper image preview",
+    "正在处理...": "Processing...",
+    "图像调整": "Adjustments",
+    "适配": "Fit",
+    "裁切铺满": "Fill and crop",
+    "完整显示": "Fit inside",
+    "拉伸铺满": "Stretch to fill",
+    "画板方向": "Canvas orientation",
+    "跟随图片": "Match image",
+    "横向": "Landscape",
+    "竖向": "Portrait",
+    "缩放": "Zoom",
+    "亮度": "Brightness",
+    "对比度": "Contrast",
+    "抖动算法": "Dithering algorithm",
+    "抖动强度": "Dither strength",
+    "处理预设": "Processing preset",
+    "增强深色": "Deepen dark tones",
+    "原生色 / 画笔": "Native colors / Brush",
+    "填充选中颜色": "Fill with selected color",
+    "PN532 / PCR532 · UART · 本地处理": "PN532 / PCR532 · UART · Local processing",
+    "日志": "Logs",
+    "确认写入屏幕配置": "Confirm driver overwrite",
+    "取消": "Cancel",
+    "原厂配置可能永久丢失": "Factory settings may be permanently lost",
+    "此操作会覆盖驱动板的 DA / DB 屏幕配置和刷新流程，当前工具无法恢复。屏幕型号、接线或供电不匹配可能导致刷新失败或设备损坏。": "This overwrites the board's DA/DB display settings and refresh sequence. This tool cannot restore them. An incompatible display, wiring, or power supply may cause refresh failure or damage.",
+    "分段刷新属于实验功能，不保证另一段画面保持不变。": "Multi-pass refresh is experimental. It may change the image in the other region.",
+    "我已确认屏幕与接线，接受覆盖原厂配置的风险": "I have checked the display and wiring and accept the risk of overwriting factory settings",
+    "写入配置并刷新": "Overwrite and refresh",
+    "正在连接": "Connecting",
+    "关闭": "Close",
+    "请保持线圈位置不动": "Keep the coil in position",
+    "查看日志": "View logs",
+    "运行日志": "Activity log",
+    "下载日志": "Download log",
+    "清除日志": "Clear log",
+    "关闭日志": "Close log",
+    "运行日志内容": "Activity log entries",
+    "示例色系": "Sample color mode",
+    "三色 · 黑白红": "Three colors · Black / White / Red",
+    "四色 · 黑白黄红": "Four colors · Black / White / Yellow / Red",
+    "关闭图库": "Close gallery",
+    "山海相逢": "Where Mountains Meet the Sea",
+    "秋日山径": "Autumn Mountain Trail",
+    "灯下远方": "A Light in the Distance",
+    "均衡": "Balanced",
+    "动态": "Dynamic",
+    "鲜艳": "Vivid",
+    "柔和": "Soft",
+    "灰度": "Grayscale",
+    "还原": "Restore",
+    "海报 / 扫描": "Poster / Scan",
+    "自适应混合": "Adaptive hybrid",
+    "仅色彩量化": "Quantize only",
+    "Bayer 有序抖动": "Bayer ordered dither",
+    "蓝噪声": "Blue noise",
+    "黑色": "Black",
+    "白色": "White",
+    "红色": "Red",
+    "黄色": "Yellow",
+    "绿色": "Green",
+    "蓝色": "Blue",
+    "深灰": "Dark gray",
+    "浅灰": "Light gray",
+    "全部主控": "All controllers",
+    "界面": "Interface",
+    "已连接": "Connected",
+    "读写器已连接": "Reader connected",
+    "A0 · 552 行": "A0 · 552 rows",
+    "A1 · 552 行": "A1 · 552 rows",
+    "A0.1 · 左右半屏互换（552 行）": "A0.1 · Swapped halves (552 rows)",
+    "A1.1 · 原厂 552 行": "A1.1 · Factory 552 rows",
+    "A1.1 · 自定义 600 行": "A1.1 · Custom 600 rows",
+    "先选择屏幕型号，再传图刷新。": "Select the display model before sending an image.",
+    "请选择「手动选择屏幕」。": "Choose “Select display manually”.",
+    "D1 读到 552 行，但无法区分 A0、A0.1、A1 和 A1.1。请在下方「屏幕型号」选择实物，再传图刷新。": "D1 reports 552 rows but cannot distinguish A0, A0.1, A1, and A1.1. Select your physical display model before sending an image.",
+    "D1 对应多个格式。请在下方「屏幕型号」选择实物，再传图刷新。": "D1 matches several formats. Select your physical display model before sending an image.",
+    "已选择图像格式，可传图刷新。": "Image format selected. Ready to send.",
+    "D1 匹配多个格式，当前使用 {0}。如型号或颜色不符，可在下方切换。": "D1 matches several formats. Using {0}. If the model or colors do not match, choose another option below.",
+    "请选择实际屏幕型号": "Select your physical display",
+    "仅匹配自定义 600 行布局；原厂 552 行请选择「A1.1 · 原厂 552 行」。": "For the custom 600-row layout only. For the 552-row factory layout, choose “A1.1 · Factory 552 rows”.",
+    "仅用于普通 A0 刷图后左右半屏对调的屏；不写驱动。": "For displays whose halves appear swapped with the standard A0 format. Does not write the driver.",
+    "使用与 A1 相同的 552 行图像格式，不写驱动。": "Uses the same 552-row image format as A1 without writing the driver.",
+    "实验性配方；请确认实际刷新和色彩。": "Experimental profile. Verify the refresh and displayed colors.",
+    "将覆盖原厂 DA / DB 配置；当前工具无法还原。": "Overwrites factory DA/DB settings. This tool cannot restore them.",
+    "所选格式与 D1 不匹配；禁止传图。更换屏幕须显式允许覆盖。": "The selected format does not match D1. Image transfer is blocked. To change displays, explicitly enable driver overwrite.",
+    "手动选择；传图前仍会核对 D1。": "Manual selection. D1 is still checked before transfer.",
+    "D1 已匹配图像格式；请确认实体屏幕。": "D1 matches an image format. Verify the physical display.",
+    "D1 未匹配到图像格式，请手动选择。": "D1 did not match an image format. Select a display manually.",
+    "图片超过 2400 万像素，请先缩小": "Resize the image to 24 megapixels or less",
+    "请选择小于 30 MB 的图片": "Choose an image smaller than 30 MB",
+    "图片无法打开：{0}": "Could not open the image: {0}",
+    "原生色测试图": "Native color test pattern",
+    "图像处理器启动失败": "Could not start the image processor",
+    "图像处理失败：{0}": "Image processing failed: {0}",
+    "{0}填充": "{0} fill",
+    "{0}超出允许范围": "{0} is out of range",
+    "正在传图": "Sending image",
+    "正在刷新": "Refreshing",
+    "图片传输中": "Transferring image",
+    "刷新进行中，请保持线圈位置不动": "Refresh in progress. Keep the coil in position.",
+    "等待驱动板": "Waiting for driver board",
+    "刷新周期结束": "Refresh cycle ended",
+    "射频": "RF",
+    "未能确认关场：{0}；请断开读写器 USB。": "Could not confirm RF field shutdown: {0}. Unplug the reader from USB.",
+    "无法选择串口：{0}": "Could not select a serial port: {0}",
+    "PN532 兼容读写器已连接，固件 {0}；射频已关闭。": "PN532-compatible reader connected. Firmware {0}; RF field off.",
+    "连接失败：{0}": "Connection failed: {0}",
+    "已断开读写器": "Reader disconnected",
+    "读写器 USB 已断开": "Reader disconnected from USB",
+    "读写器已断开，当前操作不自动重试": "Reader disconnected. The operation will not be retried automatically.",
+    "请先读取 D1 并确认屏幕，或切换到手动选择": "Read D1 and confirm the display, or switch to manual selection",
+    "请先核对并确认六色屏第 16 脚接线": "Verify the six-color display's pin 16 wiring first",
+    "图片仍在处理中，请稍后": "Image processing is not finished yet",
+    "请将驱动板线圈贴稳在读写器感应区": "Hold the driver board coil firmly against the reader antenna",
+    "D8（不验证 PIN）": "D8 (no PIN verification)",
+    "只读检查": "Read-only check",
+    "身份检查完成，D8={0}；未认证、未写配置、未传图。": "Identification complete, D8={0}. No authentication, configuration writes, or image transfer.",
+    "只读检查结束。": "Read-only check complete.",
+    "驱动板已结束忙状态；请检查实际画面和颜色。": "The board is no longer busy. Check the image and colors on the display.",
+    "D1 已读取，请确认屏幕并选择图片": "D1 read. Confirm the display and choose an image.",
+    "刷新周期结束，请确认实际画面": "Refresh cycle ended. Check the image on the display.",
+    "已取消；已执行的写入无法自动撤销。": "Canceled. Writes already made cannot be undone automatically.",
+    "已取消": "Canceled",
+    "操作未完成": "Operation did not complete",
+    "已停止当前流程": "Operation stopped",
+    "未自动重试认证、写入或刷新": "Authentication, writes, and refresh were not retried",
+    "操作未完成，日志已保留": "Operation did not complete. Logs kept.",
+    "已请求停止，正在尝试关闭射频场。": "Stop requested. Attempting to turn off the RF field.",
+    "手机版不支持连接读写器或使用手机 NFC 刷屏。请在电脑 Chrome / Edge 中打开，并通过 USB 连接 PN532 / PCR532；此处仅可编辑图片。": "On phones, only image editing is available. To refresh a display, open this page in desktop Chrome or Edge and connect a PN532 or PCR532 reader over USB.",
+    "当前环境无法访问 Web Serial。请使用桌面 Chrome / Edge，通过本地 HTML 文件、localhost 或 HTTPS 打开，并通过 USB 连接 PN532 / PCR532。图片编辑仍可使用。": "Web Serial is unavailable here. Open this page in desktop Chrome or Edge from a local HTML file, localhost, or HTTPS, and connect a PN532 or PCR532 reader over USB. Image editing is still available.",
+    "就绪": "Ready",
+    "离线工作台 v{0}；图片和日志仅在本地处理。": "Offline workbench v{0}. Images and logs are processed locally.",
+    "系统语言": "System language",
+    "ATS 长度无效": "Invalid ATS length",
+    "ATS FSCI 无效": "Invalid ATS FSCI",
+    "ATS 接口字节缺失": "Missing ATS interface byte",
+    "ATS FWI/SFGI 保留值": "Reserved ATS FWI/SFGI value",
+    "串口已断开": "Serial port disconnected",
+    "串口接收缓冲区超限": "Serial receive buffer overflow",
+    "串口已关闭": "Serial port closed",
+    "串口写入超时": "Serial write timed out",
+    "串口命令重叠": "Overlapping serial commands",
+    "读写器响应异常：{0}": "Invalid reader response: {0}",
+    "读写器已 ACK，但命令回包超时": "Reader acknowledged the command, but the response timed out",
+    "未收到 PN532 的串口 ACK 或有效回包": "No PN532 serial ACK or valid response",
+    "不是兼容 PN532 协议的串口读写器": "This serial reader does not support the PN532 protocol",
+    "CIU 寄存器写入回包异常": "Invalid CIU register write response",
+    "CIU 寄存器读取长度错误": "Invalid CIU register read length",
+    "CIU 帧格式核对失败": "CIU frame format verification failed",
+    "RF 等待时间无效": "Invalid RF timeout",
+    "RF 空响应": "Empty RF response",
+    "ATQA 长度错误": "Invalid ATQA length",
+    "UID/BCC 校验失败": "UID/BCC check failed",
+    "SAK 长度错误": "Invalid SAK length",
+    "UID 级联标记缺失": "Missing UID cascade marker",
+    "UID 级联未结束": "UID cascade did not end",
+    "UID 级联状态异常": "Invalid UID cascade state",
+    "标签不支持 ISO-DEP": "Tag does not support ISO-DEP",
+    "未知寻卡方式": "Unknown detection mode",
+    "未找到驱动板：{0}": "Driver board not found: {0}",
+    "未找到驱动板": "Driver board not found",
+    "无响应": "No response",
+    "ISO-DEP 帧长度错误": "Invalid ISO-DEP frame length",
+    "ISO-DEP CID 错误": "Invalid ISO-DEP CID",
+    "ISO-DEP NAD 未协商": "ISO-DEP NAD was not negotiated",
+    "R-block 长度错误": "Invalid R-block length",
+    "WTX 无效": "Invalid WTX",
+    "ISO-DEP 响应类型不支持：{0}": "Unsupported ISO-DEP response: {0}",
+    "ISO-DEP 会话已失效": "ISO-DEP session no longer active",
+    "APDU 长度错误": "Invalid APDU length",
+    "ISO-DEP 命令等待超时": "ISO-DEP command timed out",
+    "WTX 次数超限": "Too many WTX requests",
+    "ISO-DEP 分片确认错误": "Invalid ISO-DEP fragment acknowledgment",
+    "ISO-DEP 回包序号错误": "Unexpected ISO-DEP response sequence number",
+    "APDU 回包超限": "APDU response is too large",
+    "D1 TLV 头缺失": "Missing D1 TLV header",
+    "D1 TLV 数据异常": "Invalid D1 TLV data",
+    "D1 身份或配置结构核对失败": "D1 identity or configuration check failed",
+    "像素与屏幕不匹配": "Pixel data does not match the display",
+    "未支持的屏幕编码": "Unsupported display encoding",
+    "传输方式无效": "Invalid transfer mode",
+    "图像超出传输索引范围": "Image exceeds the transfer index range",
+    "LZO 压缩回验失败": "LZO round-trip verification failed",
+    "图像数据长度与所选屏幕不匹配": "Image data length does not match the selected display",
+    "分段模式无效": "Invalid multi-pass mode",
+    "保留板内驱动不能自动分段；图像超过容量预算，未写入任何配置": "The image exceeds the storage budget. Automatic splitting is unavailable with the stored driver. No settings were written.",
+    "图像超过容量预算；压缩不能扩大驱动板存储": "The image exceeds the storage budget. Compression does not increase board storage.",
+    "整帧": "Full frame",
+    "此屏幕没有适用的分段方案或容量不足": "No compatible multi-pass profile, or not enough storage",
+    "第 {0}/2 段": "Pass {0}/2",
+    "连接": "Connection",
+    "驱动板请求延时（WTX={0}）...": "Board requested more time (WTX={0})...",
+    "{0}：APDU 状态字缺失": "{0}: Missing APDU status word",
+    "未定义状态": "Unknown status",
+    "{0}：SW={1}（{2}），已停止，不自动重试": "{0}: SW={1} ({2}). Stopped without retrying.",
+    "{0}：SW={1}{2}": "{0}: SW={1}{2}",
+    "（{0}）": " ({0})",
+    "{0}：{1}": "{0}: {1}",
+    "正在寻找驱动板...": "Looking for the driver board...",
+    "未登记的 FMSC APPID，未认证或写入": "Unrecognized FMSC APPID. No authentication or writes attempted.",
+    "华为Nova墨水屏手机壳NFC驱动板": "Huawei Nova e-paper case NFC driver board",
+    "FMSC墨水屏NFC驱动板": "FMSC e-paper NFC driver board",
+    "已连接 {0}，UID {1}": "Connected to {0}, UID {1}",
+    "权限": "Access",
+    "检查访问权限...": "Checking access...",
+    "驱动板未允许访问，未尝试 PIN": "The board denied access. No PIN was tried.",
+    "D8=6985，验证一次已知 PIN...": "D8=6985. Trying the known PIN once...",
+    "板内配置不匹配：A0={0}，所选={1}；A1={2}，所选={3}。未继续传图；原厂 552 行配置请核对 A1 图像格式，不要关闭保留驱动来绕过检查。": "Stored configuration does not match: A0={0} (selected {1}); A1={2} (selected {3}). No image was sent. For the factory 552-row layout, check the A1 image format. Do not enable overwrite to bypass this check.",
+    "此选项只调整图像格式，不能覆盖内置驱动": "This option changes the image format only and cannot overwrite the stored driver",
+    "请先确认六色屏第 16 脚已独立接线": "Confirm that pin 16 is wired separately on the six-color display",
+    "已有图槽": "Stored image slot",
+    "配置": "Configuration",
+    "当前是半屏图槽，仅重刷已保存部分。": "This slot contains a half-frame. Only the saved region will refresh.",
+    "D1 未声明支持 D3 压缩传图": "D1 does not report support for D3 compressed transfer",
+    "保留板内驱动，不写 DA/DB。": "Keeping the stored driver. No DA/DB writes.",
+    "{0}：写入所选屏幕配置...": "{0}: Writing the selected display configuration...",
+    "配置 {0}/{1}": "Configuration {0}/{1}",
+    "传图": "Transfer",
+    "原始": "uncompressed",
+    "LZO 压缩": "LZO compressed",
+    "{0}：{1} 包，{2}传输...": "{0}: Sending {1} packets ({2})...",
+    "传图 {0}/{1}": "Transfer {0}/{1}",
+    "{0}：{1}/{2} 包已收到确认。": "{0}: {1}/{2} packets acknowledged.",
+    "结果": "Result",
+    "驱动板报告刷新周期结束，请确认实际画面是否完整、颜色是否正确。": "The board reports the refresh cycle ended. Verify the image and colors on the display.",
+    "刷新": "Refresh",
+    "{0}：正在启动刷新...": "{0}: Starting refresh...",
+    "D4 返回内容异常": "Unexpected D4 response data",
+    "DE 未返回有效忙状态": "DE did not return a valid busy state",
+    "驱动板报告空闲": "Board reports idle",
+    "{0}，已用 {1} 秒（DE={2}，SW=9000）{3}": "{0}, {1} s elapsed (DE={2}, SW=9000){3}",
+    "{0} · {1} 秒 · DE={2}": "{0} · {1} s · DE={2}",
+    "此分段未观察到 BUSY，不继续下一段": "No BUSY response for this pass. Stopped before the next pass.",
+    "未观察到忙状态，不能仅凭空闲确认刷新成功。": "No busy state was observed. An idle response alone does not confirm a successful refresh.",
+    "刷新观察超时，未重发 D4；RF_TIMEOUT 本身不能证明掉电": "Refresh monitoring timed out. D4 was not resent. RF_TIMEOUT alone does not prove a power loss.",
+    "成功 / OK": "OK",
+    "执行未完成，手册未定义 / undocumented execution error": "Command did not complete (undocumented execution error)",
+    "配置区 EEPROM 错误": "Configuration EEPROM error",
+    "屏幕初始化数据错误": "Invalid display initialization data",
+    "屏幕初始化包含错误 TAG": "Invalid tag in display initialization data",
+    "屏幕初始化内容错误": "Invalid display initialization content",
+    "屏幕初始化缺少必需项": "Missing required display initialization entry",
+    "屏幕刷新失败": "Display refresh failed",
+    "屏幕复位失败": "Display reset failed",
+    "TLV 数量超限": "Too many TLV entries",
+    "中断导致 NVM 操作停止": "NVM operation stopped by an interrupt",
+    "低电压导致 NVM 停止，不是 PIN 错误": "NVM operation stopped due to low voltage, not a PIN error",
+    "NVM 地址无效": "Invalid NVM address",
+    "NVM 权限错误": "NVM access denied",
+    "NVM 长度错误": "Invalid NVM length",
+    "命令参数错误": "Invalid command parameters",
+    "执行冲突": "Execution conflict",
+    "无执行权限": "Execution not permitted",
+    "Lc/Le 长度错误": "Invalid Lc/Le length",
+    "分包总长度错误": "Invalid total packet length",
+    "屏幕复位失败或屏幕不存在": "Display reset failed or display not present",
+    "低电压告警 / low voltage": "Low voltage warning",
+    "刷新超时告警": "Refresh timeout warning",
+    "安全状态不满足": "Security status not satisfied",
+    "使用条件不满足；D8 通常需要 PIN": "Conditions not satisfied; D8 usually requires a PIN",
+    "压缩算法未初始化": "Compression algorithm not initialized",
+    "解压失败": "Decompression failed",
+    "解压长度错误": "Invalid decompressed length",
+    "压缩长度错误": "Invalid compressed length",
+    "图像分包序号不匹配": "Image packet sequence mismatch",
+    "数据参数错误": "Invalid data parameters",
+    "P1/P2 错误": "Invalid P1/P2",
+    "图槽编号不匹配": "Image slot number mismatch"
+  };
+  const storageKey='ink-nfc-web-language', bindings=new WeakMap();
+  const valid=value=>value==='zh' || value==='en';
+  let preference='';
+  try {const value=globalThis.document&&localStorage.getItem(storageKey);if(valid(value))preference=value;}catch(_){}
+  const systemLanguage=()=>!globalThis.document || /^zh(?:-|$)/i.test(navigator.language||navigator.languages?.[0]||'')?'zh':'en';
+  let language=preference||systemLanguage();
+  const t=(key,...args)=>(language==='en'&&Object.hasOwn(english,key)?english[key]:key).replace(/\{(\d+)\}/g,(match,n)=>n<args.length?args[n]:match);
+  function bind(node, property, render) {
+    if(!bindings.has(node))bindings.set(node,new Map());
+    bindings.get(node).set(property,render);
+    apply(node,property,render());
+  }
+  function apply(node,property,value) {
+    if(property[0]==='@')node.setAttribute(property.slice(1),value);
+    else node[property]=value;
+  }
+  function captureStatic(root) {
+    // Capture template text once; never translate user file names or image content.
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    for(let node=walker.nextNode();node;node=walker.nextNode()) {
+      if(node.parentElement.closest('script, style, [translate="no"]'))continue;
+      const raw=node.data,key=raw.trim();
+      if(Object.hasOwn(english,key))bind(node,'data',()=>raw.replace(key,t(key)));
+    }
+    for(const node of root.querySelectorAll('[title], [aria-label]')) {
+      for(const name of ['title','aria-label']) {
+        const key=node.getAttribute(name);
+        if(Object.hasOwn(english,key))bind(node,'@'+name,()=>t(key));
+      }
+    }
+    document.documentElement.lang=language==='zh'?'zh-CN':'en';
+  }
+  function refresh() {
+    document.documentElement.lang=language==='zh'?'zh-CN':'en';
+    const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    for(let node=walker.currentNode;node;node=walker.nextNode()) {
+      for(const [property,render] of bindings.get(node)||[])apply(node,property,render());
+    }
+  }
+  function choose(value) {
+    preference=valid(value)?value:'';
+    try {
+      if(preference)localStorage.setItem(storageKey,preference);
+      else localStorage.removeItem(storageKey);
+    }catch(_){}
+    language=preference||systemLanguage();
+    refresh();
+  }
+  if(globalThis.document)window.addEventListener('languagechange',()=>{
+    if(!preference){language=systemLanguage();refresh();}
+  });
+  const locale={t,bind,captureStatic,choose,refresh,get language(){return language;},get preference(){return preference;}};
+  if(typeof module==='object'&&module.exports)module.exports=locale;
+  else window.InkNfcLocale=locale;
+})();
+
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 (function (root) {
   'use strict';
+  const locale=typeof module==='object'&&module.exports?require('./i18n.js'):window.InkNfcLocale;
+  const {t}=locale;
   const B = (...v) => Uint8Array.from(v), hex = v => Array.from(v || [], x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
   const unhex = s => { if (!/^(?:[0-9a-f]{2})+$/i.test(s)) throw Error('Invalid hex'); return Uint8Array.from(s.match(/../g), x => parseInt(x, 16)); };
   const concat = (...items) => { const out = new Uint8Array(items.reduce((n, v) => n + v.length, 0)); let at = 0; for (const v of items) { out.set(v, at); at += v.length; } return out; };
   const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
   const ACK = unhex('0000FF00FF00'), D1 = unhex('00D1000000'), D8 = unhex('F0D8000005000000000E'), DE = unhex('F0DE000001');
-  const cancelled = signal => { if (signal?.aborted) throw new DOMException('已取消', 'AbortError'); };
+  const cancelled = signal => { if (signal?.aborted) throw new DOMException(t('已取消'), 'AbortError'); };
   function sleep(ms, signal) {
     cancelled(signal);
     return new Promise((resolve, reject) => {
-      const abort = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(new DOMException('已取消', 'AbortError')); };
+      const abort = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(new DOMException(t('已取消'), 'AbortError')); };
       const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, Math.max(0, ms));
       signal?.addEventListener('abort', abort, {once: true});
     });
@@ -421,17 +829,17 @@ return module.exports;})();
     return {found, consumed:i};
   }
   function ats(raw) {
-    if (!raw.length || raw[0] !== raw.length || raw.length > 20) throw Error('ATS 长度无效');
+    if (!raw.length || raw[0] !== raw.length || raw.length > 20) throw Error(t('ATS 长度无效'));
     const sizes = [16,24,32,40,48,64,96,128,256]; let fsci=2,fwi=4,sfgi=0,tc=null,at=1;
     if (raw.length > 1) {
       const t=raw[1]; fsci=t&15; at=2;
-      if (t&128 || fsci > 8) throw Error('ATS FSCI 无效');
+      if (t&128 || fsci > 8) throw Error(t('ATS FSCI 无效'));
       for (const mask of [16,32,64]) if (t&mask) {
-        if (at >= raw.length) throw Error('ATS 接口字节缺失');
+        if (at >= raw.length) throw Error(t('ATS 接口字节缺失'));
         const v=raw[at++]; if (mask === 32) { fwi=v>>4; sfgi=v&15; } if (mask === 64) tc=v;
       }
     }
-    if (fwi === 15 || sfgi === 15) throw Error('ATS FWI/SFGI 保留值');
+    if (fwi === 15 || sfgi === 15) throw Error(t('ATS FWI/SFGI 保留值'));
     return {raw,fsc:sizes[fsci],fwt:4096/13560000*2**fwi*1000,cid:!!(tc&2)};
   }
   class SerialIO {
@@ -446,18 +854,18 @@ return module.exports;})();
       try {
         while (!this.closing) {
           const {value,done}=await this.reader.read();
-          if (done) { if (!this.closing) this.error=Error('串口已断开'); break; }
+          if (done) { if (!this.closing) this.error=Error(t('串口已断开')); break; }
           this.buffer=concat(this.buffer,value);
-          if (this.buffer.length>32768) throw Error('串口接收缓冲区超限');
+          if (this.buffer.length>32768) throw Error(t('串口接收缓冲区超限'));
           this.notify();
         }
       } catch (e) { if (!this.closing) this.error=e; }
       finally { this.notify(); this.reader.releaseLock(); }
     }
     async write(data) {
-      if (this.error || this.closing) throw this.error || Error('串口已关闭');
+      if (this.error || this.closing) throw this.error || Error(t('串口已关闭'));
       let timer;
-      try { await Promise.race([this.writer.write(data),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('串口写入超时')),1500);})]); }
+      try { await Promise.race([this.writer.write(data),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(t('串口写入超时'))),1500);})]); }
       finally { clearTimeout(timer); }
     }
     wait(ms,signal) {
@@ -466,7 +874,7 @@ return module.exports;})();
       return new Promise((resolve,reject)=>{
         const cleanup=()=>{clearTimeout(timer);this.waiters.delete(done);signal?.removeEventListener('abort',abort);};
         const done=()=>{cleanup();resolve();};
-        const abort=()=>{cleanup();reject(new DOMException('已取消','AbortError'));};
+        const abort=()=>{cleanup();reject(new DOMException(t('已取消'),'AbortError'));};
         const timer=setTimeout(done,ms); this.waiters.add(done); signal?.addEventListener('abort',abort,{once:true});
       });
     }
@@ -482,7 +890,7 @@ return module.exports;})();
   class Pn532 {
     constructor(io) { this.io=io; this.signal=null; this.rf=false; this.timer=null; this.pending=false; }
     async command(cmd,expected,{timeout=2000,wake=false}={}) {
-      cancelled(this.signal); if (this.pending) throw Error('串口命令重叠'); this.pending=true; this.io.drain();
+      cancelled(this.signal); if (this.pending) throw Error(t('串口命令重叠')); this.pending=true; this.io.drain();
       try {
         await this.io.write(concat(wake ? B(85,85,...Array(14).fill(0)) : B(),frame(concat(B(212),cmd))));
         const until=performance.now()+timeout; let acknowledged=false;
@@ -491,12 +899,12 @@ return module.exports;})();
           const parsed=frames(this.io.buffer); this.io.buffer=this.io.buffer.slice(parsed.consumed);
           for (const f of parsed.found) {
             if (f.kind==='ACK') acknowledged=true;
-            if (['NACK','ERROR','INVALID'].includes(f.kind)) throw Error('读写器响应异常：'+f.kind);
+            if (['NACK','ERROR','INVALID'].includes(f.kind)) throw Error(t('读写器响应异常：{0}',f.kind));
             if (f.kind==='DATA' && f.data[0]===213 && f.data[1]===expected) return f.data.slice(2);
           }
           await this.io.wait(Math.min(50,Math.max(1,until-performance.now())),this.signal);
         }
-        throw Error(acknowledged?'读写器已 ACK，但命令回包超时':'未收到 PN532 的串口 ACK 或有效回包');
+        throw Error(acknowledged?t('读写器已 ACK，但命令回包超时'):t('未收到 PN532 的串口 ACK 或有效回包'));
       } catch(e) {
         try { await this.io.write(ACK); await sleep(100); this.io.drain(); } catch (_) {}
         throw e;
@@ -504,22 +912,22 @@ return module.exports;})();
     }
     async init() {
       await sleep(100); await this.command(B(20,1),21,{wake:true});
-      const v=await this.command(B(2),3); if (v.length<4 || v[0]!==50) throw Error('不是兼容 PN532 协议的串口读写器');
+      const v=await this.command(B(2),3); if (v.length<4 || v[0]!==50) throw Error(t('不是兼容 PN532 协议的串口读写器'));
       this.firmware=v[1]+'.'+v[2]; await this.setRF(false);
       await this.command(unhex('1224'),19); await this.command(unhex('3205FF0100'),51);
     }
     async registers(values) {
       const cmd=[8]; for (const address of Object.keys(values).sort()) cmd.push(parseInt(address,16)>>8,parseInt(address,16)&255,values[address]);
-      if ((await this.command(B(...cmd),9)).length) throw Error('CIU 寄存器写入回包异常');
+      if ((await this.command(B(...cmd),9)).length) throw Error(t('CIU 寄存器写入回包异常'));
     }
     async readRegisters(addresses) {
       const cmd=[6]; for (const a of addresses) cmd.push(a>>8,a&255);
-      const v=await this.command(B(...cmd),7); if (v.length!==addresses.length) throw Error('CIU 寄存器读取长度错误'); return v;
+      const v=await this.command(B(...cmd),7); if (v.length!==addresses.length) throw Error(t('CIU 寄存器读取长度错误')); return v;
     }
     async framing(bits,crc) {
       const mode=crc?128:0; await this.registers({'6302':mode,'6303':mode,'633D':bits&7});
       const v=await this.readRegisters([0x6302,0x6303,0x633D]);
-      if (v[0]!==mode || v[1]!==mode || (v[2]&0x77)!==(bits&7)) throw Error('CIU 帧格式核对失败');
+      if (v[0]!==mode || v[1]!==mode || (v[2]&0x77)!==(bits&7)) throw Error(t('CIU 帧格式核对失败'));
     }
     async setRF(on) { await this.command(B(50,1,+on),51,{timeout:1500}); this.rf=on; }
     async prepare() {
@@ -527,65 +935,65 @@ return module.exports;})();
       await this.command(unhex('3202000B0A'),51); this.timer=10; await this.command(unhex('320400'),51);
     }
     async thru(data,wait=100,host=Infinity) {
-      if (!(wait>0 && wait<=30000)) throw Error('RF 等待时间无效');
+      if (!(wait>0 && wait<=30000)) throw Error(t('RF 等待时间无效'));
       let code=0,actual=wait;
       for(let c=1;c<=16;c++) if(0.1*2**(c-1)>=wait) {code=c;actual=0.1*2**(c-1);break;}
       if(this.timer!==code) {await this.command(B(50,2,0,11,code),51);this.timer=code;}
       const result=await this.command(concat(B(66),data),67,{timeout:Math.min((code?actual:wait)+700,host)});
-      if(!result.length) throw Error('RF 空响应');
+      if(!result.length) throw Error(t('RF 空响应'));
       if(result[0]) {const e=Error(RF_NAMES[result[0]&63]||'RF_STATUS_'+result[0]);e.rf=result[0]&63;throw e;}
       return result.slice(1);
     }
     async select(atqa,code) {
-      if(atqa.length!==2) throw Error('ATQA 长度错误'); const uid=[]; let sak=0;
+      if(atqa.length!==2) throw Error(t('ATQA 长度错误')); const uid=[]; let sak=0;
       for(let level=1;level<=3;level++) {
         const sel=0x91+2*level; await this.framing(8,false); const block=await this.thru(B(sel,32));
-        if(block.length!==5 || (block[0]^block[1]^block[2]^block[3])!==block[4]) throw Error('UID/BCC 校验失败');
+        if(block.length!==5 || (block[0]^block[1]^block[2]^block[3])!==block[4]) throw Error(t('UID/BCC 校验失败'));
         await this.framing(8,true); const s=await this.thru(concat(B(sel,112),block));
-        if(s.length!==1) throw Error('SAK 长度错误'); sak=s[0]; const ct=level<3 && block[0]===136;
-        if(sak&4) {if(!ct) throw Error('UID 级联标记缺失');uid.push(...block.slice(1,4));if(level===3)throw Error('UID 级联未结束');continue;}
-        if(ct) throw Error('UID 级联状态异常');uid.push(...block.slice(0,4));break;
+        if(s.length!==1) throw Error(t('SAK 长度错误')); sak=s[0]; const ct=level<3 && block[0]===136;
+        if(sak&4) {if(!ct) throw Error(t('UID 级联标记缺失'));uid.push(...block.slice(1,4));if(level===3)throw Error(t('UID 级联未结束'));continue;}
+        if(ct) throw Error(t('UID 级联状态异常'));uid.push(...block.slice(0,4));break;
       }
-      if(!(sak&32)) throw Error('标签不支持 ISO-DEP');
+      if(!(sak&32)) throw Error(t('标签不支持 ISO-DEP'));
       return {uid:B(...uid),atqa,sak,ats:ats(await this.thru(unhex('E080'))),wake:code};
     }
     async activate(mode='auto') {
       const codes={auto:[38,82,122,125],huawei:[122,125],iphone:[38,82]}[mode];
-      if(!codes)throw Error('未知寻卡方式'); let last;
+      if(!codes)throw Error(t('未知寻卡方式')); let last;
       for(const delay of [200,200]) {
         await this.setRF(false); const started=performance.now();await this.prepare();await this.framing(7,false);
         await sleep(Math.max(0,300-(performance.now()-started)),this.signal);await this.setRF(true);await sleep(delay,this.signal);
         for(const c of codes) try {await this.prepare();await this.framing(7,false);return await this.select(await this.thru(B(c)),c);}
         catch(e) {if(e.name==='AbortError')throw e;last=e;}
       }
-      throw Error('未找到驱动板：'+(last?.message||'无响应'));
+      throw Error(t('未找到驱动板：{0}',last?.message||t('无响应')));
     }
   }
   function isoBlock(raw,fsc,cidAllowed) {
-    if(!raw.length || raw.length+2>fsc)throw Error('ISO-DEP 帧长度错误');
+    if(!raw.length || raw.length+2>fsc)throw Error(t('ISO-DEP 帧长度错误'));
     const pcb=raw[0];let at=1;
-    if(pcb&8){if(!cidAllowed||raw.length<2||raw[1]!==0)throw Error('ISO-DEP CID 错误');at++;}
-    if((pcb&0xe2)===2){if(pcb&4)throw Error('ISO-DEP NAD 未协商');return {kind:'I',number:pcb&1,more:!!(pcb&16),data:raw.slice(at),pcb};}
-    if((pcb&0xe6)===0xa2){if(raw.length!==at)throw Error('R-block 长度错误');return {kind:pcb&16?'NAK':'ACK',number:pcb&1,pcb};}
-    if((pcb&0xf7)===0xf2){const factor=raw[at]&63;if(raw.length!==at+1 || !factor || factor>59)throw Error('WTX 无效');return {kind:'WTX',factor,pcb,raw};}
-    throw Error('ISO-DEP 响应类型不支持：'+hex(raw));
+    if(pcb&8){if(!cidAllowed||raw.length<2||raw[1]!==0)throw Error(t('ISO-DEP CID 错误'));at++;}
+    if((pcb&0xe2)===2){if(pcb&4)throw Error(t('ISO-DEP NAD 未协商'));return {kind:'I',number:pcb&1,more:!!(pcb&16),data:raw.slice(at),pcb};}
+    if((pcb&0xe6)===0xa2){if(raw.length!==at)throw Error(t('R-block 长度错误'));return {kind:pcb&16?'NAK':'ACK',number:pcb&1,pcb};}
+    if((pcb&0xf7)===0xf2){const factor=raw[at]&63;if(raw.length!==at+1 || !factor || factor>59)throw Error(t('WTX 无效'));return {kind:'WTX',factor,pcb,raw};}
+    throw Error(t('ISO-DEP 响应类型不支持：{0}',hex(raw)));
   }
   class IsoDep {
     constructor(pn,activation,limit=240){this.pn=pn;this.a=activation;this.limit=limit;this.number=0;this.cid=false;this.active=true;}
     control(pcb){return this.cid?B(pcb|8,0):B(pcb);}
     async exchange(apdu,timeout=5000,onWTX=()=>{}) {
-      if(!this.active)throw Error('ISO-DEP 会话已失效'); if(apdu.length<4||apdu.length>4096)throw Error('APDU 长度错误');
+      if(!this.active)throw Error(t('ISO-DEP 会话已失效')); if(apdu.length<4||apdu.length>4096)throw Error(t('APDU 长度错误'));
       const until=performance.now()+timeout,base=Math.max(1000,this.a.ats.fwt*1.1+20);let offset=0,end=0,more=false,out=B(),wtx=0;
       const next=()=>{const size=Math.min(this.limit,this.a.ats.fsc-(this.cid?4:3));end=Math.min(apdu.length,offset+size);more=end<apdu.length;return concat(this.control(2|this.number|(more?16:0)),apdu.slice(offset,end));};
       let tx=next(),wait=base,rounds=0;
       try {
         for(;;) {
-          if(++rounds>Math.max(128,timeout/10+32) || performance.now()+wait>until)throw Error('ISO-DEP 命令等待超时');
+          if(++rounds>Math.max(128,timeout/10+32) || performance.now()+wait>until)throw Error(t('ISO-DEP 命令等待超时'));
           const block=isoBlock(await this.pn.thru(tx,wait,until-performance.now()),this.a.ats.fsc,this.a.ats.cid);
           if(block.pcb&8)this.cid=true;
-          if(block.kind==='WTX') {if(++wtx>Math.max(256,timeout/10+1))throw Error('WTX 次数超限');wait=Math.max(base,this.a.ats.fwt*block.factor*1.1+20);tx=block.raw;onWTX(wtx);continue;}
-          if(more) {if(block.kind!=='ACK'||block.number!==this.number)throw Error('ISO-DEP 分片确认错误');this.number^=1;offset=end;tx=next();wait=base;continue;}
-          if(block.kind!=='I'||block.number!==this.number)throw Error('ISO-DEP 回包序号错误');out=concat(out,block.data);if(out.length>4096)throw Error('APDU 回包超限');this.number^=1;
+          if(block.kind==='WTX') {if(++wtx>Math.max(256,timeout/10+1))throw Error(t('WTX 次数超限'));wait=Math.max(base,this.a.ats.fwt*block.factor*1.1+20);tx=block.raw;onWTX(wtx);continue;}
+          if(more) {if(block.kind!=='ACK'||block.number!==this.number)throw Error(t('ISO-DEP 分片确认错误'));this.number^=1;offset=end;tx=next();wait=base;continue;}
+          if(block.kind!=='I'||block.number!==this.number)throw Error(t('ISO-DEP 回包序号错误'));out=concat(out,block.data);if(out.length>4096)throw Error(t('APDU 回包超限'));this.number^=1;
           if(!block.more)return out;tx=this.control(0xa2|this.number);wait=base;
         }
       } catch(e){this.active=false;throw e;}
@@ -593,9 +1001,9 @@ return module.exports;})();
   }
   function tlv(data) {
     const f={};let at=0;
-    while(at<data.length){if(at+2>data.length)throw Error('D1 TLV 头缺失');const tag=data[at++],n=data[at++];if(at+n>data.length||f[tag])throw Error('D1 TLV 数据异常');f[tag]=data.slice(at,at+n);at+=n;}return f;
+    while(at<data.length){if(at+2>data.length)throw Error(t('D1 TLV 头缺失'));const tag=data[at++],n=data[at++];if(at+n>data.length||f[tag])throw Error(t('D1 TLV 数据异常'));f[tag]=data.slice(at,at+n);at+=n;}return f;
   }
-  function boardInfo(data,uid){const f=tlv(data);if(!same(f[193],uid)||![4,7,10].includes(uid.length)||f[192]?.length!==4||f[160]?.length!==7||f[209]?.length!==7||f[177]?.length!==1)throw Error('D1 身份或配置结构核对失败');return f;}
+  function boardInfo(data,uid){const f=tlv(data);if(!same(f[193],uid)||![4,7,10].includes(uid.length)||f[192]?.length!==4||f[160]?.length!==7||f[209]?.length!==7||f[177]?.length!==1)throw Error(t('D1 身份或配置结构核对失败'));return f;}
   function scanCompatible(f,g,s) {
     return same(f[161],s)||(['00000001','201EA001'].includes(hex(f[192]))&&hex(f[160])==='F0C72006000228'&&hex(g)==='F0C72006000228'&&hex(s)==='01120030FFFFFF'&&hex(f[161])==='00120030FFFFFF');
   }
@@ -607,7 +1015,7 @@ return module.exports;})();
   const COLORS={bw:[[0,0,0],[255,255,255]],bwr:[[0,0,0],[255,255,255],[220,48,38]],bwry:[[0,0,0],[255,255,255],[235,194,25],[220,48,38]],gray4:[[0,0,0],[85,85,85],[170,170,170],[255,255,255]],e6:[[0,0,0],[255,255,255],[220,48,38],[235,194,25],[19,116,99],[44,97,165]]};
   function pack(indices,p) {
     const w=p.width,h=p.height,fmt=p.packing,palette=COLORS[p.color_name];
-    if(indices.length!==w*h||indices.some(i=>i>=palette.length))throw Error('像素与屏幕不匹配');
+    if(indices.length!==w*h||indices.some(i=>i>=palette.length))throw Error(t('像素与屏幕不匹配'));
     if(fmt==='huawei_2bpp') {
       const raw=new Uint8Array(w*h/4);let at=0;
       for(let x=w-1;x>=0;x--)for(let y=0;y<h;y+=4)raw[at++]=(indices[y*w+x]<<6)|(indices[(y+1)*w+x]<<4)|(indices[(y+2)*w+x]<<2)|indices[(y+3)*w+x];
@@ -630,116 +1038,116 @@ return module.exports;})();
       const c=i=>p.color===3&&i===2?3:i;
       for(let i=0;i<data.length;i+=4)planes[0][i/4]=(c(data[i])<<6)|(c(data[i+1])<<4)|(c(data[i+2])<<2)|c(data[i+3]);
     } else if(fmt==='indexed_4bpp') {const codes=[0,1,3,2,6,5];for(let i=0;i<data.length;i+=2)planes[0][i/2]=(codes[data[i]]<<4)|codes[data[i+1]];}
-    else throw Error('未支持的屏幕编码');
+    else throw Error(t('未支持的屏幕编码'));
     return planes.map((v,k)=>(p.invert_planes||0)&(1<<k)?v.map(b=>b^255):v);
   }
   function packets(planes,transport,codec) {
-    if(!['d2','d3'].includes(transport))throw Error('传输方式无效');const out=[];
+    if(!['d2','d3'].includes(transport))throw Error(t('传输方式无效'));const out=[];
     planes.forEach((raw,slot)=>{
-      if(!raw.length||raw.length>(transport==='d2'?64000:512000))throw Error('图像超出传输索引范围');
+      if(!raw.length||raw.length>(transport==='d2'?64000:512000))throw Error(t('图像超出传输索引范围'));
       if(transport==='d2'){for(let off=0;off<raw.length;off+=250){const chunk=raw.slice(off,off+250);out.push(concat(B(240,210,slot,off/250,chunk.length),chunk));}return;}
-      for(let off=0;off<raw.length;off+=2000){const part=raw.slice(off,off+2000),stream=codec.lzo1xCompress(part);if(!same(codec.lzo1xDecompress(stream,part.length),part))throw Error('LZO 压缩回验失败');for(let sub=0,start=0;start<stream.length;sub++,start+=250){const chunk=stream.slice(start,start+250);out.push(concat(B(240,211,slot,+(start+chunk.length===stream.length),chunk.length+2,off/2000,sub),chunk));}}
+      for(let off=0;off<raw.length;off+=2000){const part=raw.slice(off,off+2000),stream=codec.lzo1xCompress(part);if(!same(codec.lzo1xDecompress(stream,part.length),part))throw Error(t('LZO 压缩回验失败'));for(let sub=0,start=0;start<stream.length;sub++,start+=250){const chunk=stream.slice(start,start+250);out.push(concat(B(240,211,slot,+(start+chunk.length===stream.length),chunk.length+2,off/2000,sub),chunk));}}
     });return out;
   }
   function jobs(profile,planes,{capacity=200000,keep=true,passes='auto',transport='d3',twoPass={},codec}={}) {
-    if(planes.length!==profile.planes||planes.some(v=>v.length!==profile.plane_bytes))throw Error('图像数据长度与所选屏幕不匹配');
-    if(!['auto','full','two','first','second'].includes(passes))throw Error('分段模式无效');
+    if(planes.length!==profile.planes||planes.some(v=>v.length!==profile.plane_bytes))throw Error(t('图像数据长度与所选屏幕不匹配'));
+    if(!['auto','full','two','first','second'].includes(passes))throw Error(t('分段模式无效'));
     const bytes=planes.reduce((n,v)=>n+v.length,0),mode=passes==='auto'?(bytes>capacity?'two':'full'):passes;
-    if(keep && mode!=='full')throw Error('保留板内驱动不能自动分段；图像超过容量预算，未写入任何配置');
+    if(keep && mode!=='full')throw Error(t('保留板内驱动不能自动分段；图像超过容量预算，未写入任何配置'));
     if(mode==='full') {
-      if(bytes>capacity)throw Error('图像超过容量预算；压缩不能扩大驱动板存储');
-      return [{name:'整帧',geometry:unhex(profile.expected_d1_a0),scan:unhex(profile.expected_d1_a1),config:keep?[]:[profile.db_clear,...profile.db_apdus,profile.da_apdu,profile.da_scan_apdu].map(unhex),planes,packets:packets(planes,transport,codec),d4:unhex(profile.d4_apdu),timeout:profile.refresh_timeout_seconds*1000,minimum:profile.minimum_observation_seconds*1000,half:null}];
+      if(bytes>capacity)throw Error(t('图像超过容量预算；压缩不能扩大驱动板存储'));
+      return [{name:t('整帧'),geometry:unhex(profile.expected_d1_a0),scan:unhex(profile.expected_d1_a1),config:keep?[]:[profile.db_clear,...profile.db_apdus,profile.da_apdu,profile.da_scan_apdu].map(unhex),planes,packets:packets(planes,transport,codec),d4:unhex(profile.d4_apdu),timeout:profile.refresh_timeout_seconds*1000,minimum:profile.minimum_observation_seconds*1000,half:null}];
     }
     const split=twoPass[profile.id];
-    if(profile.id==='huawei_a11_jd79665'||!split||planes.length!==1||planes[0].length!==105984||capacity<52992||transport==='d2')throw Error('此屏幕没有适用的分段方案或容量不足');
+    if(profile.id==='huawei_a11_jd79665'||!split||planes.length!==1||planes[0].length!==105984||capacity<52992||transport==='d2')throw Error(t('此屏幕没有适用的分段方案或容量不足'));
     return split.passes.filter(p=>mode==='two'||(mode==='first'?p.half===0:p.half===1)).map(p=>{
       const raw=new Uint8Array(52992);for(let r=0;r<552;r++)raw.set(planes[0].slice(r*192+p.half*96,r*192+p.half*96+96),r*96);
-      return {name:`第 ${p.half+1}/2 段`,geometry:unhex(split.expected_d1_a0),scan:unhex(split.expected_d1_a1),config:[split.db_clear,p.db_apdu,split.da_apdu,split.da_scan_apdu].map(unhex),planes:[raw],packets:packets([raw],'d3',codec),d4:unhex(split.d4_async),timeout:split.refresh_timeout_seconds*1000,minimum:split.minimum_observation_seconds*1000,half:p.half};
+      return {name:t('第 {0}/2 段',p.half+1),geometry:unhex(split.expected_d1_a0),scan:unhex(split.expected_d1_a1),config:[split.db_clear,p.db_apdu,split.da_apdu,split.da_scan_apdu].map(unhex),planes:[raw],packets:packets([raw],'d3',codec),d4:unhex(split.d4_async),timeout:split.refresh_timeout_seconds*1000,minimum:split.minimum_observation_seconds*1000,half:p.half};
     });
   }
   class Fmsc {
     constructor(pn,{log=()=>{},progress=()=>{},info=()=>{}}={}){this.pn=pn;this.log=log;this.progress=progress;this.onInfo=info;this.stage='连接';}
     status(stage,text,level='INFO'){this.stage=stage;this.log(level,stage,text);}
     async apdu(label,data,{timeout=5000,required=true,secret=false,quiet=false}={}) {
-      const raw=await this.iso.exchange(data,timeout,n=>{if(n%20===0)this.log('INFO',this.stage,`驱动板请求延时（WTX=${n}）...`);});
-      if(raw.length<2)throw Error(label+'：APDU 状态字缺失');const sw=raw[raw.length-2]*256+raw[raw.length-1],value=raw.slice(0,-2),code=sw.toString(16).padStart(4,'0').toUpperCase();
-      const meaning=this.statuses?.[code]||'未定义状态';
-      if(!quiet||sw!==0x9000)this.log(sw===0x9000?'INFO':required?'ERROR':'WARN',this.stage,`${label}：SW=${code}${sw===0x9000?'':`（${meaning}）`}${!secret&&value.length&&data[1]===0xde?'；DATA='+hex(value):''}`);
-      if(sw!==0x9000&&required)throw Error(`${label}：SW=${code}（${meaning}），已停止，不自动重试`);
+      const raw=await this.iso.exchange(data,timeout,n=>{if(n%20===0)this.log('INFO',this.stage,t('驱动板请求延时（WTX={0}）...',n));});
+      if(raw.length<2)throw Error(t('{0}：APDU 状态字缺失',label));const sw=raw[raw.length-2]*256+raw[raw.length-1],value=raw.slice(0,-2),code=sw.toString(16).padStart(4,'0').toUpperCase();
+      const meaning=t(this.statuses?.[code]||'未定义状态');
+      if(!quiet||sw!==0x9000)this.log(sw===0x9000?'INFO':required?'ERROR':'WARN',this.stage,t('{0}：SW={1}{2}',label,code,sw===0x9000?'':t('（{0}）',meaning))+(!secret&&value.length&&data[1]===0xde?'; DATA='+hex(value):''));
+      if(sw!==0x9000&&required)throw Error(t('{0}：SW={1}（{2}），已停止，不自动重试',label,code,meaning));
       return {data:value,sw};
     }
     async connect(options) {
-      this.options=options;this.status('寻卡','正在寻找驱动板...');
+      this.options=options;this.status('寻卡',t('正在寻找驱动板...'));
       const deadline=performance.now()+20000;let a,last;
       do {try{a=await this.pn.activate(options.board||'auto');break;}catch(e){if(e.name==='AbortError')throw e;last=e;}}while(performance.now()<deadline&&!this.pn.io.error);
-      if(!a)throw last||Error('未找到驱动板');this.activation=a;this.iso=new IsoDep(this.pn,a,options.reader==='pn532'?253:240);
+      if(!a)throw last||Error(t('未找到驱动板'));this.activation=a;this.iso=new IsoDep(this.pn,a,options.reader==='pn532'?253:240);
       await sleep(options.charge??1000,this.pn.signal);const raw=await this.apdu('D1',D1,{quiet:true});this.fields=boardInfo(raw.data,a.uid);
-      if(!['00000001','201EA001'].includes(hex(this.fields[192])))throw Error('未登记的 FMSC APPID，未认证或写入');
+      if(!['00000001','201EA001'].includes(hex(this.fields[192])))throw Error(t('未登记的 FMSC APPID，未认证或写入'));
       this.board=[122,125].includes(a.wake)?'huawei':'iphone';this.capacity=this.board==='huawei'?200000:80000;
       this.onInfo({uid:hex(a.uid),appid:hex(this.fields[192]),geometry:hex(this.fields[160]),scan:hex(this.fields[161]),wake:hex(B(a.wake)),board:this.board,capacity:this.capacity,fields:this.fields});
-      this.status('连接',`已连接 ${this.board==='huawei'?'华为Nova墨水屏手机壳NFC驱动板':'FMSC墨水屏NFC驱动板'}，UID ${hex(a.uid)}`,'SUCCESS');
+      this.status('连接',t('已连接 {0}，UID {1}',t(this.board==='huawei'?'华为Nova墨水屏手机壳NFC驱动板':'FMSC墨水屏NFC驱动板'),hex(a.uid)),'SUCCESS');
     }
     async authenticate() {
-      this.status('权限','检查访问权限...');let access=await this.apdu('D8',D8,{required:false,quiet:true});
+      this.status('权限',t('检查访问权限...'));let access=await this.apdu('D8',D8,{required:false,quiet:true});
       if(access.sw===0x9000)return;
-      if(access.sw!==0x6985||this.board!=='huawei')throw Error('驱动板未允许访问，未尝试 PIN');
-      this.status('权限','D8=6985，验证一次已知 PIN...');await this.apdu('PIN',unhex('00200001055265699919'),{secret:true});await this.apdu('D8',D8,{quiet:true});
+      if(access.sw!==0x6985||this.board!=='huawei')throw Error(t('驱动板未允许访问，未尝试 PIN'));
+      this.status('权限',t('D8=6985，验证一次已知 PIN...'));await this.apdu('PIN',unhex('00200001055265699919'),{secret:true});await this.apdu('D8',D8,{quiet:true});
     }
     async check(job) {
       const f=boardInfo((await this.apdu('D1',D1,{quiet:true})).data,this.activation.uid);
       if(!same(f[160],job.geometry)||!(this.options.keep?scanCompatible(f,job.geometry,job.scan):same(f[161],job.scan))||!same(f[192],this.fields[192])||f[177][0]<(job.slots||job.planes.length)) {
-        throw Error(`板内配置不匹配：A0=${hex(f[160])}，所选=${hex(job.geometry)}；A1=${hex(f[161])}，所选=${hex(job.scan)}。未继续传图；原厂 552 行配置请核对 A1 图像格式，不要关闭保留驱动来绕过检查。`);
+        throw Error(t('板内配置不匹配：A0={0}，所选={1}；A1={2}，所选={3}。未继续传图；原厂 552 行配置请核对 A1 图像格式，不要关闭保留驱动来绕过检查。',hex(f[160]),hex(job.geometry),hex(f[161]),hex(job.scan)));
       }
       this.fields=f;
     }
     async run(action,p,planes,options) {
-      if(p.stored_only&&!options.keep&&action!=='refresh')throw Error('此选项只调整图像格式，不能覆盖内置驱动');
+      if(p.stored_only&&!options.keep&&action!=='refresh')throw Error(t('此选项只调整图像格式，不能覆盖内置驱动'));
       await this.connect(options);
-      if(p.requires_e6_wiring_confirmation&&!options.e6)throw Error('请先确认六色屏第 16 脚已独立接线');
+      if(p.requires_e6_wiring_confirmation&&!options.e6)throw Error(t('请先确认六色屏第 16 脚已独立接线'));
       const capacity=options.capacity||this.capacity;let work;
       if(action==='refresh') {
-        const job={name:'已有图槽',geometry:unhex(p.expected_d1_a0),scan:unhex(p.expected_d1_a1),config:[],planes:[],packets:[],slots:p.planes,d4:unhex(p.d4_apdu),timeout:p.refresh_timeout_seconds*1000,minimum:p.minimum_observation_seconds*1000,half:null};
-        if(!same(this.fields[160],job.geometry)&&options.twoPass[p.id]&&hex(this.fields[160])==='F0C72003000228'){job.geometry=unhex('F0C72003000228');this.log('WARN','配置','当前是半屏图槽，仅重刷已保存部分。');}
+        const job={name:t('已有图槽'),geometry:unhex(p.expected_d1_a0),scan:unhex(p.expected_d1_a1),config:[],planes:[],packets:[],slots:p.planes,d4:unhex(p.d4_apdu),timeout:p.refresh_timeout_seconds*1000,minimum:p.minimum_observation_seconds*1000,half:null};
+        if(!same(this.fields[160],job.geometry)&&options.twoPass[p.id]&&hex(this.fields[160])==='F0C72003000228'){job.geometry=unhex('F0C72003000228');this.log('WARN','配置',t('当前是半屏图槽，仅重刷已保存部分。'));}
         work=[job];this.options.keep=true;
       } else work=jobs(p,planes,{...options,capacity});
-      if(work.some(j=>j.packets[0]?.[1]===211)&&this.fields[209][0]!==1)throw Error('D1 未声明支持 D3 压缩传图');
+      if(work.some(j=>j.packets[0]?.[1]===211)&&this.fields[209][0]!==1)throw Error(t('D1 未声明支持 D3 压缩传图'));
       if(options.keep||action==='refresh')await this.check(work[0]);
       await this.authenticate();
       for(const job of work) {
         cancelled(this.pn.signal);
-        this.status('配置',options.keep?'保留板内驱动，不写 DA/DB。':`${job.name}：写入所选屏幕配置...`);
-        for(let i=0;i<job.config.length;i++)await this.apdu(`配置 ${i+1}/${job.config.length}`,job.config[i],{quiet:true});
+        this.status('配置',options.keep?t('保留板内驱动，不写 DA/DB。'):t('{0}：写入所选屏幕配置...',job.name));
+        for(let i=0;i<job.config.length;i++)await this.apdu(t('配置 {0}/{1}',i+1,job.config.length),job.config[i],{quiet:true});
         await this.check(job);
-        if(job.packets.length)this.status('传图',`${job.name}：${job.packets.length} 包，${options.transport==='d2'?'原始':'LZO 压缩'}传输...`);
+        if(job.packets.length)this.status('传图',t('{0}：{1} 包，{2}传输...',job.name,job.packets.length,t(options.transport==='d2'?'原始':'LZO 压缩')));
         for(let i=0;i<job.packets.length;i++) {
           if(i)await sleep(options.packetDelay||0,this.pn.signal);
-          const label=`传图 ${i+1}/${job.packets.length}`;
+          const label=t('传图 {0}/{1}',i+1,job.packets.length);
           try{await this.apdu(label,job.packets[i],{quiet:true});}
-          catch(e){if(e.name==='AbortError'||e.message.startsWith(label))throw e;throw Error(label+'：'+e.message);}
+          catch(e){if(e.name==='AbortError'||e.message.startsWith(label))throw e;throw Error(t('{0}：{1}',label,e.message));}
           this.progress({phase:'upload',value:(i+1)/job.packets.length,label:`${job.name} · ${i+1}/${job.packets.length}`});
         }
-        if(job.packets.length)this.status('传图',`${job.name}：${job.packets.length}/${job.packets.length} 包已收到确认。`,'SUCCESS');
+        if(job.packets.length)this.status('传图',t('{0}：{1}/{2} 包已收到确认。',job.name,job.packets.length,job.packets.length),'SUCCESS');
         await sleep(options.preRefresh||0,this.pn.signal);await this.observe(job,options);
       }
-      this.status('结果','驱动板报告刷新周期结束，请确认实际画面是否完整、颜色是否正确。','SUCCESS');
+      this.status('结果',t('驱动板报告刷新周期结束，请确认实际画面是否完整、颜色是否正确。'),'SUCCESS');
     }
     async observe(job,options) {
-      this.status('刷新',`${job.name}：正在启动刷新...`);const started=performance.now(),deadline=started+job.timeout;
-      const d4=await this.apdu('D4',job.d4,{timeout:options.d4Timeout||8000});if(!['','00','01'].includes(hex(d4.data)))throw Error('D4 返回内容异常');
+      this.status('刷新',t('{0}：正在启动刷新...',job.name));const started=performance.now(),deadline=started+job.timeout;
+      const d4=await this.apdu('D4',job.d4,{timeout:options.d4Timeout||8000});if(!['','00','01'].includes(hex(d4.data)))throw Error(t('D4 返回内容异常'));
       await sleep(options.firstDE||0,this.pn.signal);let seen=false,idles=0,last=-Infinity;
       while(performance.now()<deadline-2000) {
         const poll=performance.now(),r=await this.apdu('DE',DE,{timeout:Math.min(options.deTimeout||5000,deadline-poll),quiet:true});
-        if(!same(r.data,B(0))&&!same(r.data,B(1)))throw Error('DE 未返回有效忙状态');
+        if(!same(r.data,B(0))&&!same(r.data,B(1)))throw Error(t('DE 未返回有效忙状态'));
         const busy=r.data[0]===1;seen||=busy;idles=busy?0:idles+1;const elapsed=performance.now()-started;
-        if(performance.now()-last>=1000){this.log('INFO','刷新',`${busy?'正在刷新':'驱动板报告空闲'}，已用 ${(elapsed/1000).toFixed(1)} 秒（DE=${hex(r.data)}，SW=9000）${busy?'...':'。'}`);last=performance.now();}
-        this.progress({phase:'refresh',value:null,label:`${job.name} · ${(elapsed/1000).toFixed(1)} 秒 · DE=${hex(r.data)}`});
+        if(performance.now()-last>=1000){this.log('INFO','刷新',t('{0}，已用 {1} 秒（DE={2}，SW=9000）{3}',t(busy?'正在刷新':'驱动板报告空闲'),(elapsed/1000).toFixed(1),hex(r.data),busy?'...':locale.language==='en'?'.':'。'));last=performance.now();}
+        this.progress({phase:'refresh',value:null,label:t('{0} · {1} 秒 · DE={2}',job.name,(elapsed/1000).toFixed(1),hex(r.data))});
         if(!busy&&idles>=3&&(seen||elapsed>=job.minimum)) {
-          if(job.half!==null&&!seen)throw Error('此分段未观察到 BUSY，不继续下一段');
-          if(!seen)this.log('WARN','刷新','未观察到忙状态，不能仅凭空闲确认刷新成功。');return;
+          if(job.half!==null&&!seen)throw Error(t('此分段未观察到 BUSY，不继续下一段'));
+          if(!seen)this.log('WARN','刷新',t('未观察到忙状态，不能仅凭空闲确认刷新成功。'));return;
         }
         await sleep(Math.max(0,1000/(options.deHz||9)-(performance.now()-poll)),this.pn.signal);
       }
-      throw Error('刷新观察超时，未重发 D4；RF_TIMEOUT 本身不能证明掉电');
+      throw Error(t('刷新观察超时，未重发 D4；RF_TIMEOUT 本身不能证明掉电'));
     }
   }
   const api={B,hex,unhex,concat,same,sleep,frame,frames,ats,SerialIO,Pn532,IsoDep,isoBlock,tlv,boardInfo,scanCompatible,storedMatches,matchScreens,COLORS,pack,packets,jobs,Fmsc,ACK,D1,D8,DE};
@@ -750,9 +1158,15 @@ return module.exports;})();
 (() => {
   'use strict';
   const data=JSON.parse(document.getElementById('bundle').textContent), C=window.InkNfc, $=id=>document.getElementById(id);
+  const I=window.InkNfcLocale,{t}=I,live=(id,render)=>I.bind($(id),'textContent',render);
+  I.captureStatic(document.documentElement);
+  I.bind($('connect'),'@aria-label',()=>t('连接读写器'));
+  I.bind($('connect'),'@title',()=>t('连接读写器'));
+  $('language').value=I.preference;
+  $('language').onchange=()=>I.choose($('language').value);
   const screenChoices=data.profiles.flatMap(p=>[p,...(p.id==='huawei_a0_jd79665'?[{...p,id:'huawei_a0x',name:'A0.1 · 左右半屏互换（552 行）',row_mapping:'a0_half_swap',stored_only:true}]:p.id==='huawei_a1_jd79665'?[{...p,id:'huawei_a11_factory',name:'A1.1 · 原厂 552 行',stored_only:true}]:[])]);
   const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),serialAvailable=!!navigator.serial&&isSecureContext&&!mobile;
-  const state={source:null,sourceName:'山海相逢',kind:'image',sample:null,ink:null,strokeActive:false,native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
+  const state={source:null,sourceName:'',kind:'image',sample:null,ink:null,strokeActive:false,native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
   const preview=$('preview'),display=preview.getContext('2d'),canvas=newCanvas(400,300),ctx=canvas.getContext('2d');
   const previewArea=$('dropzone'),previewHolder=preview.parentElement;
   let previewTurn=false;
@@ -784,59 +1198,79 @@ return module.exports;})();
   const presetNames={balanced:'均衡',dynamic:'动态',vivid:'鲜艳',soft:'柔和',grayscale:'灰度',restore:'还原',posterScan:'海报 / 扫描'};
   const algorithmNames={auto:'自适应混合',none:'仅色彩量化',bayer:'Bayer 有序抖动',blueNoise:'蓝噪声',simple2D:'Simple 2D',legacyOstromoukhov:'Ostromoukhov'};
   const rgbName=rgb=>({ '0,0,0':'黑色','255,255,255':'白色','220,48,38':'红色','235,194,25':'黄色','19,116,99':'绿色','44,97,165':'蓝色','85,85,85':'深灰','170,170,170':'浅灰'})[rgb.join(',')];
-  function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
-  for(const item of data.algorithms)option($('algorithm'),item.name,algorithmNames[item.name]||item.title);
-  for(const preset of data.presets)option($('preset'),preset,presetNames[preset]);
-  option($('controller'),'all','全部主控');for(const name of [...new Set(data.profiles.map(p=>p.controller))].sort())option($('controller'),name,name);
+  function option(select,value,label){const o=document.createElement('option');o.value=value;select.append(o);if(typeof label==='function')I.bind(o,'textContent',label);else o.textContent=label;}
+  for(const item of data.algorithms)option($('algorithm'),item.name,()=>t(algorithmNames[item.name]||item.title));
+  for(const preset of data.presets)option($('preset'),preset,()=>t(presetNames[preset]));
+  option($('controller'),'all',()=>t('全部主控'));for(const name of [...new Set(data.profiles.map(p=>p.controller))].sort())option($('controller'),name,name);
   let preferences={};try{preferences=JSON.parse(localStorage.getItem('ink-nfc-web-settings')||'{}');}catch(_){}
   const persisted=['fit','preview-orientation','scale','contrast','brightness','algorithm','strength','preset','heavy-ink','board','transport','reader','baud','packet-delay','pre-refresh','first-de','de-hz','de-timeout','charge'];
   for(const id of persisted)if(preferences[id]!==undefined){const el=$(id);if(el.type==='checkbox')el.checked=!!preferences[id];else if(el.type==='range'||el.type==='number')el.value=preferences[id];else if([...el.options].some(o=>o.value===preferences[id]))el.value=preferences[id];}
   function savePreferences(){try{const p={screen:state.profile?.id};for(const id of persisted)p[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;localStorage.setItem('ink-nfc-web-settings',JSON.stringify(p));}catch(_) {}}
-  function log(level,stage,text){const row={time:new Date().toISOString(),level,stage,text};state.logs.push(row);if(state.logs.length>2500)state.logs.shift();$('log-count').textContent=state.logs.length;
+  function log(level,stage,text){const row={time:new Date().toISOString(),level,stage:t(stage),text};state.logs.push(row);if(state.logs.length>2500)state.logs.shift();$('log-count').textContent=state.logs.length;
     if($('log-dialog').open)renderLogs();}
-  function renderLogs(){const pre=$('log-output'),atBottom=pre.scrollHeight-pre.scrollTop-pre.clientHeight<50;pre.replaceChildren();for(const row of state.logs){const line=document.createElement('div');line.className='log-'+row.level;line.textContent=`[${new Date(row.time).toLocaleTimeString('zh-CN',{hour12:false})}] [${row.level}] [${row.stage}] ${row.text}`;pre.append(line);}if(atBottom)pre.scrollTop=pre.scrollHeight;}
+  function renderLogs(){const pre=$('log-output'),atBottom=pre.scrollHeight-pre.scrollTop-pre.clientHeight<50;pre.replaceChildren();for(const row of state.logs){const line=document.createElement('div');line.className='log-'+row.level;line.textContent=`[${new Date(row.time).toLocaleTimeString(I.language==='en'?'en-GB':'zh-CN',{hour12:false})}] [${row.level}] [${row.stage}] ${row.text}`;pre.append(line);}if(atBottom)pre.scrollTop=pre.scrollHeight;}
   function showLogs(){renderLogs();if(!$('log-dialog').open)$('log-dialog').showModal();$('log-output').scrollTop=$('log-output').scrollHeight;}
   function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   $('logs').onclick=$('operation-logs').onclick=showLogs;$('close-log').onclick=()=>$('log-dialog').close();
   $('clear-log').onclick=()=>{state.logs=[];$('log-count').textContent='0';renderLogs();};
   $('download-log').onclick=()=>download(new Blob([JSON.stringify({version:data.version,screen:state.profile?.name,events:state.logs},null,2)],{type:'application/json'}),'ink-nfc-log-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json');
-  function notice(text,error=false){$('operation-summary').textContent=text;$('operation-dot').className='status-dot'+(error?' error':'');if(error)log('ERROR','界面',text);}
+  function notice(message,error=false){live('operation-summary',typeof message==='function'?message:()=>message);const text=$('operation-summary').textContent;$('operation-dot').className='status-dot'+(error?' error':'');if(error)log('ERROR','界面',text);}
   function lock(){const busy=state.busy||state.gate||state.loading,auto=$('screen-mode').value==='auto';document.querySelectorAll('[data-lock]').forEach(el=>el.disabled=busy);document.querySelectorAll('[data-hardware]').forEach(el=>el.disabled=busy||state.strokeActive||!state.pn||!state.selectionReady||(el.id==='send'&&(!state.prepared||state.prepared.revision!==state.revision)));
     $('connect').disabled=busy||!!state.pn||!serialAvailable;$('disconnect').disabled=busy||!state.io;$('probe').disabled=busy||!state.pn;
     $('overwrite-driver').disabled=busy||!!state.profile?.stored_only;$('passes').disabled=busy||!$('overwrite-driver').checked;$('baud').disabled=busy||!!state.io;$('undo').disabled=busy||!state.undo.length;$('redo').disabled=busy||!state.redo.length;$('controller').disabled=busy||auto;$('screen').disabled=busy||(auto&&state.candidates.length<2);}
-  function setConnection(on){$('connection-dot').className='status-dot'+(on?' on':'');$('connection-text').textContent=on?'读写器已连接 · '+state.pn.firmware:'未连接读写器';$('connect').querySelector('span:last-child').textContent=on?'已连接':'连接读写器';lock();}
-  const screenLabel=p=>({'huawei_a0_jd79665':'A0 · 552 行','huawei_a1_jd79665':'A1 · 552 行','huawei_a11_jd79665':'A1.1 · 自定义 600 行'})[p.id]||p.name;
-  function selectionPrompt(){return $('screen-mode').value==='auto'&&state.fields&&!state.selectionReady?(state.candidates.length?'先选择屏幕型号，再传图刷新。':'请选择「手动选择屏幕」。'):'';}
-  function updateSelectionPrompt(){const needed=!!selectionPrompt(),auto=$('screen-mode').value==='auto',note=$('detection-note');note.classList.toggle('selection-needed',needed);$('screen').setAttribute('aria-invalid',String(needed&&state.candidates.length>0));if(auto&&state.candidates.length>1){note.textContent=needed?(state.candidates.some(p=>p.id==='huawei_a11_factory')?'D1 读到 552 行，但无法区分 A0、A0.1、A1 和 A1.1。请在下方「屏幕型号」选择实物，再传图刷新。':'D1 对应多个格式。请在下方「屏幕型号」选择实物，再传图刷新。'):'已选择图像格式，可传图刷新。';}}
+  function setConnection(on){$('connection-dot').className='status-dot'+(on?' on':'');const firmware=state.pn?.firmware;live('connection-text',()=>on?t('读写器已连接')+' · '+firmware:t('未连接读写器'));I.bind($('connect').querySelector('span:last-child'),'textContent',()=>t(on?'已连接':'连接读写器'));lock();}
+  const screenLabel=p=>t(({'huawei_a0_jd79665':'A0 · 552 行','huawei_a1_jd79665':'A1 · 552 行','huawei_a11_jd79665':'A1.1 · 自定义 600 行'})[p.id]||p.name);
+  function selectionPrompt(){return $('screen-mode').value==='auto'&&state.fields&&!state.selectionReady?t(state.candidates.length?'先选择屏幕型号，再传图刷新。':'请选择「手动选择屏幕」。'):'';}
+  function needsVariantChoice(){return state.candidates.length>1&&state.candidates.some(p=>p.id.startsWith('huawei_'));}
+  function updateSelectionPrompt(){
+    const needed=!!selectionPrompt(),auto=$('screen-mode').value==='auto',note=$('detection-note');
+    note.classList.toggle('selection-needed',needed);$('screen').setAttribute('aria-invalid',String(needed&&state.candidates.length>0));
+    if(!auto||state.candidates.length<2)return;
+    if(needsVariantChoice()){
+      live('detection-note',()=>t(needed?(state.candidates.some(p=>p.id==='huawei_a11_factory')?'D1 读到 552 行，但无法区分 A0、A0.1、A1 和 A1.1。请在下方「屏幕型号」选择实物，再传图刷新。':'D1 对应多个格式。请在下方「屏幕型号」选择实物，再传图刷新。'):'已选择图像格式，可传图刷新。'));
+    }else{
+      live('detection-note',()=>t('D1 匹配多个格式，当前使用 {0}。如型号或颜色不符，可在下方切换。',screenLabel(state.profile)));
+    }
+  }
   function filterScreens(preferred){const auto=$('screen-mode').value==='auto',old=preferred||state.profile?.id,list=auto&&state.fields?state.candidates:screenChoices.filter(p=>$('controller').value==='all'||p.controller===$('controller').value);$('screen').replaceChildren();
-    if(auto&&state.fields&&list.length!==1&&!preferred){option($('screen'),'','请选择实际屏幕型号');for(const p of list)option($('screen'),p.id,screenLabel(p));$('screen').value='';if(list.length&&list.every(p=>p.color_name===list[0].color_name&&p.width===list[0].width&&p.height===list[0].height))setProfile(list[0],false);state.selectionReady=false;updateSelectionPrompt();lock();return;}
-    for(const p of list)option($('screen'),p.id,screenLabel(p));$('screen').value=list.some(p=>p.id===old)?old:list[0]?.id||'';if($('screen').value)setProfile();}
+    if(auto&&state.fields&&list.length!==1&&!preferred){option($('screen'),'',()=>t('请选择实际屏幕型号'));for(const p of list)option($('screen'),p.id,()=>screenLabel(p));$('screen').value='';if(list.length&&list.every(p=>p.color_name===list[0].color_name&&p.width===list[0].width&&p.height===list[0].height))setProfile(list[0],false);state.selectionReady=false;updateSelectionPrompt();lock();return;}
+    for(const p of list)option($('screen'),p.id,()=>screenLabel(p));$('screen').value=list.some(p=>p.id===old)?old:list[0]?.id||'';if($('screen').value)setProfile();}
   function setProfile(preview=null,confirmed=true){const selected=preview?.id?preview:screenChoices.find(p=>p.id===$('screen').value);if(!selected){state.selectionReady=false;updateSelectionPrompt();lock();return;}state.profile=selected;state.selectionReady=confirmed&&($('screen-mode').value==='manual'||!!state.fields);const p=state.profile;if(p.stored_only)$('overwrite-driver').checked=false;state.paint=0;$('screen-resolution').textContent=`${p.width} × ${p.height}`;$('screen-color').textContent=colorNames[p.color_name];$('screen-count').textContent=screenChoices.length;
     $('e6').checked=false;$('e6-field').hidden=!p.requires_e6_wiring_confirmation;
-    $('qualification').hidden=!p.experimental&&!p.stored_only;$('qualification').textContent=p.id==='huawei_a11_jd79665'?'仅匹配自定义 600 行布局；原厂 552 行请选择「A1.1 · 原厂 552 行」。':p.id==='huawei_a0x'?'仅用于普通 A0 刷图后左右半屏对调的屏；不写驱动。':p.id==='huawei_a11_factory'?'使用与 A1 相同的 552 行图像格式，不写驱动。':p.experimental?'实验性配方；请确认实际刷新和色彩。':'';
+    $('qualification').hidden=!p.experimental&&!p.stored_only;live('qualification',()=>t(p.id==='huawei_a11_jd79665'?'仅匹配自定义 600 行布局；原厂 552 行请选择「A1.1 · 原厂 552 行」。':p.id==='huawei_a0x'?'仅用于普通 A0 刷图后左右半屏对调的屏；不写驱动。':p.id==='huawei_a11_factory'?'使用与 A1 相同的 552 行图像格式，不写驱动。':p.experimental?'实验性配方；请确认实际刷新和色彩。':''));
     $('palette').replaceChildren();$('paint-palette').replaceChildren();C.COLORS[p.color_name].forEach((rgb,index)=>{
-      for(const id of ['palette','paint-palette']){const button=document.createElement('button');button.className='swatch'+(index===state.paint&&id==='paint-palette'?' active':'');button.style.background=`rgb(${rgb})`;button.title=rgbName(rgb);button.setAttribute('aria-label',rgbName(rgb));if(id==='palette')button.disabled=true;else{button.dataset.lock='';button.onclick=()=>{state.paint=index;document.querySelectorAll('#paint-palette button').forEach((b,i)=>b.classList.toggle('active',i===index));};}$(id).append(button);}
+      for(const id of ['palette','paint-palette']){const button=document.createElement('button');button.className='swatch'+(index===state.paint&&id==='paint-palette'?' active':'');button.style.background=`rgb(${rgb})`;I.bind(button,'@title',()=>t(rgbName(rgb)));I.bind(button,'@aria-label',()=>t(rgbName(rgb)));if(id==='palette')button.disabled=true;else{button.dataset.lock='';button.onclick=()=>{state.paint=index;document.querySelectorAll('#paint-palette button').forEach((b,i)=>b.classList.toggle('active',i===index));};}$(id).append(button);}
     });
     updateSelectionPrompt();updateDriverNotice();if(state.kind==='test')makeTest();else if(state.kind==='sample')loadMatchedSample();else schedule();savePreferences();}
-  function updateDriverNotice(){const overwrite=$('overwrite-driver').checked,matched=state.fields&&state.profile&&C.storedMatches(state.profile,state.fields),el=$('driver-notice');el.textContent=overwrite?'将覆盖原厂 DA / DB 配置；当前工具无法还原。':state.fields&&!matched?'所选格式与 D1 不匹配；禁止传图。更换屏幕须显式允许覆盖。':'保留板内驱动，不写入 DA / DB。';el.classList.toggle('warning',overwrite||!!state.fields&&!matched);lock();}
-  function detectScreen(){state.candidates=C.matchScreens(screenChoices,state.fields);const n=state.candidates.length,auto=$('screen-mode').value==='auto';$('detection-note').textContent=!auto?'手动选择；传图前仍会核对 D1。':n===1?'D1 已匹配图像格式；请确认实体屏幕。':'D1 未匹配到图像格式，请手动选择。';if(auto){$('controller').value='all';filterScreens(n===1?state.candidates[0].id:undefined);}updateSelectionPrompt();updateDriverNotice();}
-  $('screen-mode').onchange=()=>{if($('screen-mode').value==='manual'){filterScreens();$('detection-note').textContent='手动选择；传图前仍会核对 D1。';}else if(state.fields)detectScreen();else{state.selectionReady=false;$('detection-note').textContent='等待读取驱动板。';lock();}};
+  function updateDriverNotice(){const overwrite=$('overwrite-driver').checked,matched=state.fields&&state.profile&&C.storedMatches(state.profile,state.fields),el=$('driver-notice');live('driver-notice',()=>t(overwrite?'将覆盖原厂 DA / DB 配置；当前工具无法还原。':state.fields&&!matched?'所选格式与 D1 不匹配；禁止传图。更换屏幕须显式允许覆盖。':'保留板内驱动，不写入 DA / DB。'));el.classList.toggle('warning',overwrite||!!state.fields&&!matched);lock();}
+  function detectScreen(){
+    state.candidates=C.matchScreens(screenChoices,state.fields);
+    const candidates=state.candidates,n=candidates.length,auto=$('screen-mode').value==='auto';
+    live('detection-note',()=>t(!auto?'手动选择；传图前仍会核对 D1。':n===1?'D1 已匹配图像格式；请确认实体屏幕。':'D1 未匹配到图像格式，请手动选择。'));
+    if(auto){
+      $('controller').value='all';
+      const preferred=needsVariantChoice()?null:(candidates.find(p=>p.id===state.profile?.id)||candidates.find(p=>!p.controller.includes('XXX'))||candidates[0]);
+      filterScreens(preferred?.id);
+    }
+    updateSelectionPrompt();updateDriverNotice();
+  }
+  $('screen-mode').onchange=()=>{if($('screen-mode').value==='manual'){filterScreens();live('detection-note',()=>t('手动选择；传图前仍会核对 D1。'));}else if(state.fields)detectScreen();else{state.selectionReady=false;live('detection-note',()=>t('等待读取驱动板。'));lock();}};
   $('controller').onchange=()=>filterScreens();$('screen').onchange=setProfile;$('overwrite-driver').onchange=updateDriverNotice;
   for(const id of persisted)$(id).addEventListener('change',savePreferences);
   function newCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   function resetAdjustments(){state.panX=state.panY=0;state.rotation='auto';$('mirror-x').setAttribute('aria-pressed','false');$('mirror-y').setAttribute('aria-pressed','false');$('scale').value='1';$('brightness').value='0';$('contrast').value='1';$('strength').value='1';$('preset').value='balanced';$('algorithm').value='auto';$('heavy-ink').checked=false;labels();}
   function labels(){for(const id of ['scale','brightness','contrast','strength','brush']){const v=Number($(id).value);$(id+'-value').textContent=id==='scale'?Math.round(v*100)+'%':id==='brush'?v+' px':id==='brightness'?String(v):v.toFixed(2);}}
   function sourceChanged(source,name,kind='image',native=false){state.loadId++;state.loading=false;state.source=source;state.sourceName=name;state.kind=kind;state.sample=null;state.ink=null;state.strokeActive=false;state.native=native;state.undo=[];state.redo=[];setMode('move');resetAdjustments();schedule();}
-  async function loadImage(source,name,sample=null){const id=++state.loadId;state.loading=true;state.revision++;state.prepared=null;lock();try{const image=new Image();image.src=source;await image.decode();if(id!==state.loadId)return;if(image.naturalWidth*image.naturalHeight>24000000)throw Error('图片超过 2400 万像素，请先缩小');sourceChanged(image,name,sample?'sample':'image',!!sample?.native&&sample.color===state.profile.color_name);state.sample=sample;}finally{if(id===state.loadId){state.loading=false;if(state.source)schedule();}lock();}}
-  async function openFile(file){if(!file)return;if(state.busy||state.gate)return;if(!file.type.startsWith('image/')||file.size>30*1024*1024){notice('请选择小于 30 MB 的图片',true);return;}const url=URL.createObjectURL(file);try{await loadImage(url,file.name);}catch(e){notice('图片无法打开：'+e.message,true);}finally{URL.revokeObjectURL(url);}}
+  async function loadImage(source,name,sample=null){const id=++state.loadId;state.loading=true;state.revision++;state.prepared=null;lock();try{const image=new Image();image.src=source;await image.decode();if(id!==state.loadId)return;if(image.naturalWidth*image.naturalHeight>24000000)throw Error(t('图片超过 2400 万像素，请先缩小'));sourceChanged(image,name,sample?'sample':'image',!!sample?.native&&sample.color===state.profile.color_name);state.sample=sample;}finally{if(id===state.loadId){state.loading=false;if(state.source)schedule();}lock();}}
+  async function openFile(file){if(!file)return;if(state.busy||state.gate)return;if(!file.type.startsWith('image/')||file.size>30*1024*1024){notice(()=>t('请选择小于 30 MB 的图片'),true);return;}const url=URL.createObjectURL(file);try{await loadImage(url,file.name);}catch(e){notice(t('图片无法打开：{0}',e.message),true);}finally{URL.revokeObjectURL(url);}}
   $('open-image').onclick=()=>$('file').click();$('file').onchange=()=>{openFile($('file').files[0]);$('file').value='';};
   $('dropzone').addEventListener('dragover',e=>{e.preventDefault();if(!state.busy)$('dropzone').classList.add('drag-over');});$('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag-over'));$('dropzone').addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('drag-over');openFile(e.dataTransfer.files[0]);});
   document.addEventListener('paste',e=>{const file=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'))?.getAsFile();if(file&&!document.querySelector('dialog[open]'))openFile(file);});
-  function makeTest(){const p=state.profile,w=Math.max(p.visible[2],p.visible[3]),h=Math.min(p.visible[2],p.visible[3]),c=newCanvas(w,h),g=c.getContext('2d'),colors=C.COLORS[p.color_name],head=Math.min(28,Math.floor(h/6)),bottom=Math.floor(h*2/3);g.fillStyle='white';g.fillRect(0,0,w,h);colors.forEach((rgb,i)=>{g.fillStyle=`rgb(${rgb})`;g.fillRect(Math.floor(i*w/colors.length),head,Math.floor((i+1)*w/colors.length)-Math.floor(i*w/colors.length),bottom-head);});const cell=Math.max(1,Math.min(Math.floor(w/16),Math.floor((h-bottom)/4)));for(let y=bottom;y<h;y+=cell)for(let x=0;x<w;x+=cell){g.fillStyle=`rgb(${colors[(Math.floor(x/cell)+Math.floor((y-bottom)/cell))%colors.length]})`;g.fillRect(x,y,cell,cell);}g.fillStyle='black';g.font=`bold ${Math.max(8,Math.min(14,head-5))}px monospace`;g.fillText(`INK NFC  ${w}x${h}`,12,Math.min(head-3,17));g.fillRect(0,0,5,5);sourceChanged(c,'原生色测试图','test',true);}
+  function makeTest(){const p=state.profile,w=Math.max(p.visible[2],p.visible[3]),h=Math.min(p.visible[2],p.visible[3]),c=newCanvas(w,h),g=c.getContext('2d'),colors=C.COLORS[p.color_name],head=Math.min(28,Math.floor(h/6)),bottom=Math.floor(h*2/3);g.fillStyle='white';g.fillRect(0,0,w,h);colors.forEach((rgb,i)=>{g.fillStyle=`rgb(${rgb})`;g.fillRect(Math.floor(i*w/colors.length),head,Math.floor((i+1)*w/colors.length)-Math.floor(i*w/colors.length),bottom-head);});const cell=Math.max(1,Math.min(Math.floor(w/16),Math.floor((h-bottom)/4)));for(let y=bottom;y<h;y+=cell)for(let x=0;x<w;x+=cell){g.fillStyle=`rgb(${colors[(Math.floor(x/cell)+Math.floor((y-bottom)/cell))%colors.length]})`;g.fillRect(x,y,cell,cell);}g.fillStyle='black';g.font=`bold ${Math.max(8,Math.min(14,head-5))}px monospace`;g.fillText(`INK NFC  ${w}x${h}`,12,Math.min(head-3,17));g.fillRect(0,0,5,5);sourceChanged(c,()=>t('原生色测试图'),'test',true);}
   $('test-image').onclick=makeTest;
   function matchedSample(){const p=state.profile,w=Math.max(p.visible[2],p.visible[3]),h=Math.min(p.visible[2],p.visible[3]),color=['bwr','bwry','e6'].includes(p.color_name)?p.color_name:'bwr';return data.examples.filter(e=>e.color===color).sort((a,b)=>score(a)-score(b))[0];function score(e){return Math.abs(Math.log(w*h/(e.width*e.height)))+2*Math.abs(Math.log((w/h)/(e.width/e.height)));}}
   function loadMatchedSample(){const e=matchedSample();if(state.sample?.id===e.id){schedule();return;}loadImage(e.image,e.name,e).catch(error=>notice(error.message,true));}
-  function renderExamples(){const color=$('example-color').value;$('example-grid').replaceChildren();for(const example of data.examples.filter(e=>e.color===color)){const button=document.createElement('button');button.className='example-item';button.dataset.sample=example.id;const img=new Image();img.src=example.image;img.alt=example.name;const title=document.createElement('strong'),description=document.createElement('span');title.textContent=example.name;description.textContent=example.description;button.append(img,title,description);button.onclick=async()=>{$('examples-dialog').close();try{await loadImage(example.image,example.name,example);}catch(e){notice(e.message,true);}};$('example-grid').append(button);}}
+  function renderExamples(){const color=$('example-color').value;$('example-grid').replaceChildren();for(const example of data.examples.filter(e=>e.color===color)){const button=document.createElement('button');button.className='example-item';button.dataset.sample=example.id;const img=new Image();img.src=example.image;I.bind(img,'@alt',()=>t(example.name));const title=document.createElement('strong'),description=document.createElement('span');I.bind(title,'textContent',()=>t(example.name));I.bind(description,'textContent',()=>t(colorNames[example.color])+' · '+example.width+'×'+example.height);button.append(img,title,description);button.onclick=async()=>{$('examples-dialog').close();try{await loadImage(example.image,example.name,example);}catch(e){notice(e.message,true);}};$('example-grid').append(button);}}
   $('examples').onclick=()=>{$('example-color').value=matchedSample().color;renderExamples();$('examples-dialog').showModal();};$('example-color').onchange=renderExamples;$('close-examples').onclick=()=>$('examples-dialog').close();
   function composed(){const p=state.profile,[vx,vy,w,h]=p.visible,c=newCanvas(p.width,p.height),g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);if(!state.source)return {canvas:c,coverage:new Uint8Array(w*h)};
     const v=newCanvas(w,h),vctx=v.getContext('2d');const source=state.source,sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;
@@ -850,7 +1284,7 @@ return module.exports;})();
   function toBase64(bytes){let out='';for(let i=0;i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(out);}
   function fromBase64(value){const s=atob(value),bytes=new Uint8ClampedArray(s.length);for(let i=0;i<s.length;i++)bytes[i]=s.charCodeAt(i);return bytes;}
   let worker,workerId=0;const waiting=new Map();
-  function processImage(config){if(!worker){const url=URL.createObjectURL(new Blob([data.processor],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);worker.onmessage=({data:message})=>{const p=waiting.get(message.id);if(!p)return;waiting.delete(message.id);message.error?p.reject(Error(message.error)):p.resolve(message.result);};worker.onerror=e=>{for(const p of waiting.values())p.reject(Error(e.message||'图像处理器启动失败'));waiting.clear();worker.terminate();worker=null;};}
+  function processImage(config){if(!worker){const url=URL.createObjectURL(new Blob([data.processor],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);worker.onmessage=({data:message})=>{const p=waiting.get(message.id);if(!p)return;waiting.delete(message.id);message.error?p.reject(Error(message.error)):p.resolve(message.result);};worker.onerror=e=>{for(const p of waiting.values())p.reject(Error(e.message||t('图像处理器启动失败')));waiting.clear();worker.terminate();worker=null;};}
     return new Promise((resolve,reject)=>{const id=++workerId;waiting.set(id,{resolve,reject});worker.postMessage({id,config});});}
   function indexed(image,p){const palette=C.COLORS[p.color_name],out=new Uint8Array(p.width*p.height);for(let i=0;i<out.length;i++){let best=Infinity,idx=0;for(let n=0;n<palette.length;n++){let d=0;for(let k=0;k<3;k++)d+=(image.data[i*4+k]-palette[n][k])**2;if(d<best){best=d;idx=n;}}out[i]=idx;for(let k=0;k<3;k++)image.data[i*4+k]=palette[idx][k];image.data[i*4+3]=255;}return out;}
   let renderTimer;
@@ -860,8 +1294,8 @@ return module.exports;})();
       if(!state.native){const image=g.getImageData(x,y,w,h),processed=await processImage({width:w,height:h,data:toBase64(image.data),coverage:toBase64(result.coverage),color:{bw:1,bwr:2,bwry:3,gray4:4,e6:10}[p.color_name],algorithm:$('algorithm').value,preset:$('preset').value,contrast:Number($('contrast').value),strength:Number($('strength').value),heavyInk:$('heavy-ink').checked});g.putImageData(new ImageData(fromBase64(processed.data),w,h),x,y);}
       if($('mirror-x').getAttribute('aria-pressed')==='true'||$('mirror-y').getAttribute('aria-pressed')==='true'){const mirror=newCanvas(c.width,c.height),m=mirror.getContext('2d'),mx=$('mirror-x').getAttribute('aria-pressed')==='true',my=$('mirror-y').getAttribute('aria-pressed')==='true';m.translate(mx?c.width:0,my?c.height:0);m.scale(mx?-1:1,my?-1:1);m.drawImage(c,0,0);g.clearRect(0,0,c.width,c.height);g.drawImage(mirror,0,0);}
       const image=g.getImageData(0,0,c.width,c.height),indices=indexed(image,p),planes=C.pack(indices,p);
-      if(revision!==state.revision)return;canvas.width=p.width;canvas.height=p.height;ctx.putImageData(image,0,0);presentPreview();state.prepared={revision,profile:p.id,planes};$('image-title').textContent=state.sourceName;$('image-meta').textContent=`${p.width} × ${p.height} · ${colorNames[p.color_name]} · ${(planes.reduce((n,v)=>n+v.length,0)/1024).toFixed(1)} KiB`;$('render-state').hidden=true;notice(selectionPrompt()||'预览就绪');
-    }catch(e){if(revision===state.revision){$('render-state').hidden=true;notice('图像处理失败：'+e.message,true);}}
+      if(revision!==state.revision)return;canvas.width=p.width;canvas.height=p.height;ctx.putImageData(image,0,0);presentPreview();state.prepared={revision,profile:p.id,planes};const {sourceName,sample}=state;live('image-title',typeof sourceName==='function'?sourceName:()=>sample?t(sourceName):sourceName);live('image-meta',()=>`${p.width} × ${p.height} · ${t(colorNames[p.color_name])} · ${(planes.reduce((n,v)=>n+v.length,0)/1024).toFixed(1)} KiB`);$('render-state').hidden=true;notice(()=>selectionPrompt()||t('预览就绪'));
+    }catch(e){if(revision===state.revision){$('render-state').hidden=true;notice(t('图像处理失败：{0}',e.message),true);}}
     finally{state.rendering=false;lock();if(state.queued||revision!==state.revision){state.queued=false;renderTimer=setTimeout(render,0);}}
   }
   for(const id of ['scale','brightness','contrast','strength','fit','preset','heavy-ink'])$(id).addEventListener('input',()=>{if(['brightness','contrast','strength','preset','heavy-ink'].includes(id))state.native=false;labels();schedule();});
@@ -877,7 +1311,7 @@ return module.exports;})();
   function drawDraft(){const c=composed().canvas,mx=$('mirror-x').getAttribute('aria-pressed')==='true',my=$('mirror-y').getAttribute('aria-pressed')==='true';if(canvas.width!==c.width||canvas.height!==c.height){canvas.width=c.width;canvas.height=c.height;}ctx.save();ctx.translate(mx?c.width:0,my?c.height:0);ctx.scale(mx?-1:1,my?-1:1);ctx.drawImage(c,0,0);ctx.restore();presentPreview();}
   function historyUndo(from,to){if(!from.length||!state.ink)return;const g=state.ink.getContext('2d');to.push(g.getImageData(0,0,state.ink.width,state.ink.height));g.putImageData(from.pop(),0,0);drawDraft();schedule();}
   $('undo').onclick=()=>historyUndo(state.undo,state.redo);$('redo').onclick=()=>historyUndo(state.redo,state.undo);
-  $('solid').onclick=()=>{const c=newCanvas(state.profile.width,state.profile.height),g=c.getContext('2d'),rgb=C.COLORS[state.profile.color_name][state.paint];g.fillStyle=`rgb(${rgb})`;g.fillRect(0,0,c.width,c.height);sourceChanged(c,rgbName(rgb)+'填充','solid',true);};
+  $('solid').onclick=()=>{const c=newCanvas(state.profile.width,state.profile.height),g=c.getContext('2d'),rgb=C.COLORS[state.profile.color_name][state.paint];g.fillStyle=`rgb(${rgb})`;g.fillRect(0,0,c.width,c.height);sourceChanged(c,()=>t('{0}填充',t(rgbName(rgb))),'solid',true);};
   let pointer;
   function point(e){const r=preview.getBoundingClientRect(),sx=(e.clientX-r.left)*preview.width/r.width,sy=(e.clientY-r.top)*preview.height/r.height;return previewTurn?{x:canvas.width-sy,y:sx}:{x:sx,y:sy};}
   preview.onpointerdown=e=>{if(state.busy||state.gate||state.loading||!state.source||canvas.width!==state.profile.width||canvas.height!==state.profile.height)return;if(state.mode!=='move'&&!beginDrawing())return;e.preventDefault();preview.setPointerCapture(e.pointerId);if(state.mode!=='move'){state.strokeActive=true;snapshot();}const p=point(e);pointer={...p,panX:state.panX,panY:state.panY};if(state.mode!=='move')paint(p,p);};
@@ -885,44 +1319,44 @@ return module.exports;})();
   preview.onpointermove=e=>{if(!pointer)return;const p=point(e);if(state.mode==='move'){state.panX=pointer.panX+p.x-pointer.x;state.panY=pointer.panY+p.y-pointer.y;schedule();}else{paint(pointer,p);pointer={...pointer,...p};}};
   preview.onpointerup=preview.onpointercancel=()=>{const painted=state.strokeActive;pointer=null;state.strokeActive=false;if(painted)schedule();};preview.addEventListener('wheel',e=>{if(state.busy||state.mode!=='move')return;e.preventDefault();$('scale').value=String(Math.max(.25,Math.min(4,Number($('scale').value)*(e.deltaY<0?1.08:.925))));schedule();},{passive:false});
   $('download').onclick=()=>canvas.toBlob(blob=>blob&&download(blob,'ink-nfc-'+state.profile.name+'.png'));
-  function number(id,min,max){const v=Number($(id).value);if(!Number.isFinite(v)||v<min||v>max)throw Error($(id).parentElement.textContent.trim()+'超出允许范围');return v;}
+  function number(id,min,max){const v=Number($(id).value);if(!Number.isFinite(v)||v<min||v>max)throw Error(t('{0}超出允许范围',$(id).parentElement.textContent.trim()));return v;}
   function settings(){return {keep:!$('overwrite-driver').checked,board:$('board').value,reader:$('reader').value,transport:$('transport').value,passes:$('passes').value,charge:number('charge',0,30000),packetDelay:number('packet-delay',0,5000),preRefresh:number('pre-refresh',0,30000),firstDE:number('first-de',0,30000),deHz:number('de-hz',.1,20),deTimeout:number('de-timeout',2,60)*1000,e6:$('e6').checked,twoPass:data.twoPass,codec:window.Lzo};}
   function board(info){state.fields=info.fields;$('board-uid').textContent=info.uid;$('board-appid').textContent=info.appid;$('board-geometry').textContent=info.geometry;$('board-wake').textContent=info.wake+' · 7-bit';}
-  function progress(value){$('operation-title').textContent=value.phase==='upload'?'正在传图':'正在刷新';$('operation-detail').textContent=value.phase==='upload'?'图片传输中':'刷新进行中，请保持线圈位置不动';$('progress-label').textContent=value.label;if(value.value===null)$('progress').removeAttribute('value');else $('progress').value=value.value;}
-  function operationLog(level,stage,text){log(level,stage,text);if(state.busy){$('operation-title').textContent=stage==='寻卡'?'等待驱动板':stage==='传图'?'正在传图':stage==='刷新'?'正在刷新':stage==='结果'?'刷新周期结束':stage;$('operation-detail').textContent=text;}}
-  async function rfOff(){if(!state.pn)return;state.pn.signal=null;try{await state.pn.setRF(false);}catch(e){log('WARN','射频','未能确认关场：'+e.message+'；请断开读写器 USB。');}}
-  $('connect').onclick=async()=>{if(state.busy||state.gate||state.io)return;state.gate=true;lock();let port;try{port=await navigator.serial.requestPort();}catch(e){if(e.name!=='NotFoundError')notice('无法选择串口：'+e.message,true);state.gate=false;lock();return;}
+  function progress(value){live('operation-title',()=>t(value.phase==='upload'?'正在传图':'正在刷新'));live('operation-detail',()=>t(value.phase==='upload'?'图片传输中':'刷新进行中，请保持线圈位置不动'));$('progress-label').textContent=value.label;if(value.value===null)$('progress').removeAttribute('value');else $('progress').value=value.value;}
+  function operationLog(level,stage,text){log(level,stage,text);if(state.busy){live('operation-title',()=>t(stage==='寻卡'?'等待驱动板':stage==='传图'?'正在传图':stage==='刷新'?'正在刷新':stage==='结果'?'刷新周期结束':stage));$('operation-detail').textContent=text;}}
+  async function rfOff(){if(!state.pn)return;state.pn.signal=null;try{await state.pn.setRF(false);}catch(e){log('WARN','射频',t('未能确认关场：{0}；请断开读写器 USB。',e.message));}}
+  $('connect').onclick=async()=>{if(state.busy||state.gate||state.io)return;state.gate=true;lock();let port;try{port=await navigator.serial.requestPort();}catch(e){if(e.name!=='NotFoundError')notice(t('无法选择串口：{0}',e.message),true);state.gate=false;lock();return;}
     state.busy=true;lock();let io;
-    try{io=new C.SerialIO(port);await io.open(Number($('baud').value));const pn=new C.Pn532(io);await pn.init();state.io=io;state.pn=pn;log('SUCCESS','连接','PN532 兼容读写器已连接，固件 '+pn.firmware+'；射频已关闭。');notice('读写器已连接');setConnection(true);}
-    catch(e){await io?.close();notice('连接失败：'+e.message,true);state.io=state.pn=null;}
+    try{io=new C.SerialIO(port);await io.open(Number($('baud').value));const pn=new C.Pn532(io);await pn.init();state.io=io;state.pn=pn;log('SUCCESS','连接',t('PN532 兼容读写器已连接，固件 {0}；射频已关闭。',pn.firmware));notice(()=>t('读写器已连接'));setConnection(true);}
+    catch(e){await io?.close();notice(t('连接失败：{0}',e.message),true);state.io=state.pn=null;}
     finally{state.busy=false;state.gate=false;setConnection(!!state.pn);}if(state.pn)await operate('probe');
   };
-  $('disconnect').onclick=async()=>{if(state.busy||state.gate)return;state.busy=true;lock();try{await rfOff();await state.io?.close();}finally{state.io=state.pn=null;state.busy=false;setConnection(false);notice('已断开读写器');}};
-  navigator.serial?.addEventListener('disconnect',e=>{if(state.io&&e.target===state.io.port){state.io.error=Error('读写器 USB 已断开');state.io.notify();state.abort?.abort();if(!state.busy){const io=state.io;state.io=state.pn=null;io.close();setConnection(false);}notice('读写器已断开，当前操作不自动重试',true);}});
+  $('disconnect').onclick=async()=>{if(state.busy||state.gate)return;state.busy=true;lock();try{await rfOff();await state.io?.close();}finally{state.io=state.pn=null;state.busy=false;setConnection(false);notice(()=>t('已断开读写器'));}};
+  navigator.serial?.addEventListener('disconnect',e=>{if(state.io&&e.target===state.io.port){state.io.error=Error(t('读写器 USB 已断开'));state.io.notify();state.abort?.abort();if(!state.busy){const io=state.io;state.io=state.pn=null;io.close();setConnection(false);}notice(()=>t('读写器已断开，当前操作不自动重试'),true);}});
   function confirmWrite(p,options){$('confirm-screen').textContent=p.name;$('confirm-risk').checked=false;$('confirm-write').disabled=true;$('split-warning').hidden=!['auto','two','first','second'].includes(options.passes)||!data.twoPass[p.id];$('confirm-dialog').showModal();return new Promise(resolve=>{
     const finish=value=>{$('confirm-dialog').close();$('confirm-dialog').onclose=null;$('confirm-dialog').oncancel=null;resolve(value);};
     $('confirm-risk').onchange=()=>$('confirm-write').disabled=!$('confirm-risk').checked;$('confirm-write').onclick=()=>finish($('confirm-risk').checked);$('confirm-cancel').onclick=$('confirm-close').onclick=()=>finish(false);$('confirm-dialog').oncancel=e=>{e.preventDefault();finish(false);};
   });}
   async function operate(action){if(state.busy||state.gate||!state.pn)return;state.gate=true;lock();let options,p;
-    try{options=settings();p=state.profile;if(action!=='probe'&&!state.selectionReady)throw Error('请先读取 D1 并确认屏幕，或切换到手动选择');if(action!=='probe'&&p.requires_e6_wiring_confirmation&&!options.e6)throw Error('请先核对并确认六色屏第 16 脚接线');
-      if(action==='send'&&(!state.prepared||state.prepared.revision!==state.revision))throw Error('图片仍在处理中，请稍后');
+    try{options=settings();p=state.profile;if(action!=='probe'&&!state.selectionReady)throw Error(t('请先读取 D1 并确认屏幕，或切换到手动选择'));if(action!=='probe'&&p.requires_e6_wiring_confirmation&&!options.e6)throw Error(t('请先核对并确认六色屏第 16 脚接线'));
+      if(action==='send'&&(!state.prepared||state.prepared.revision!==state.revision))throw Error(t('图片仍在处理中，请稍后'));
       if(action!=='probe'&&action!=='refresh'&&!options.keep&&!(await confirmWrite(p,options)))return;
       state.busy=true;state.abort=new AbortController();state.pn.signal=state.abort.signal;
-      $('operation-message').hidden=true;$('operation-dialog').classList.add('running');$('operation-title').textContent='等待驱动板';$('operation-detail').textContent='请将驱动板线圈贴稳在读写器感应区';$('progress-label').textContent='';$('progress').value=0;$('cancel-operation').textContent='取消';$('operation-dialog').showModal();lock();
+      $('operation-message').hidden=true;$('operation-dialog').classList.add('running');live('operation-title',()=>t('等待驱动板'));live('operation-detail',()=>t('请将驱动板线圈贴稳在读写器感应区'));$('progress-label').textContent='';$('progress').value=0;live('cancel-operation',()=>t('取消'));$('operation-dialog').showModal();lock();
       const fmsc=new C.Fmsc(state.pn,{log:operationLog,progress,info:board});fmsc.statuses=data.statuses;
-      try{if(action==='probe'){await fmsc.connect(options);detectScreen();const access=await fmsc.apdu('D8（不验证 PIN）',C.D8,{required:false});operationLog('SUCCESS','只读检查',`身份检查完成，D8=${access.sw.toString(16).toUpperCase()}；未认证、未写配置、未传图。`);}
+      try{if(action==='probe'){await fmsc.connect(options);detectScreen();const access=await fmsc.apdu(t('D8（不验证 PIN）'),C.D8,{required:false});operationLog('SUCCESS','只读检查',t('身份检查完成，D8={0}；未认证、未写配置、未传图。',access.sw.toString(16).toUpperCase()));}
         else{let planes=state.prepared?.planes.map(v=>v.slice());if(action==='clear'){const palette=C.COLORS[p.color_name],white=palette.findIndex(c=>c.every(v=>v===255));planes=C.pack(new Uint8Array(p.width*p.height).fill(white),p);}await sleepFrame();await fmsc.run(action,p,planes,options);}
-        $('operation-message').textContent=action==='probe'?'只读检查结束。':'驱动板已结束忙状态；请检查实际画面和颜色。';$('operation-message').className='notice success';$('operation-message').hidden=false;$('progress').value=1;notice(action==='probe'?(selectionPrompt()||'D1 已读取，请确认屏幕并选择图片'):'刷新周期结束，请确认实际画面');$('operation-dot').className='status-dot on';if(action==='probe')$('operation-dialog').close();
-      }catch(e){const stopped=e.name==='AbortError';const text=stopped?'已取消；已执行的写入无法自动撤销。':e.message;log(stopped?'WARN':'ERROR',fmsc.stage,text);$('operation-title').textContent=stopped?'已取消':'操作未完成';$('operation-detail').textContent=stopped?'已停止当前流程':'未自动重试认证、写入或刷新';$('operation-message').textContent=text;$('operation-message').className=stopped?'notice':'notice error';$('operation-message').hidden=false;notice(stopped?'已取消':'操作未完成，日志已保留',!stopped);}
-      finally{await rfOff();state.pn.signal=null;state.busy=false;state.abort=null;$('operation-dialog').classList.remove('running');$('cancel-operation').textContent='关闭';if(state.io?.error){await state.io.close();state.io=state.pn=null;setConnection(false);}}
+        live('operation-message',()=>t(action==='probe'?'只读检查结束。':'驱动板已结束忙状态；请检查实际画面和颜色。'));$('operation-message').className='notice success';$('operation-message').hidden=false;$('progress').value=1;notice(()=>action==='probe'?(selectionPrompt()||t('D1 已读取，请确认屏幕并选择图片')):t('刷新周期结束，请确认实际画面'));$('operation-dot').className='status-dot on';if(action==='probe')$('operation-dialog').close();
+      }catch(e){const stopped=e.name==='AbortError';const text=stopped?t('已取消；已执行的写入无法自动撤销。'):e.message;log(stopped?'WARN':'ERROR',fmsc.stage,text);live('operation-title',()=>t(stopped?'已取消':'操作未完成'));live('operation-detail',()=>t(stopped?'已停止当前流程':'未自动重试认证、写入或刷新'));$('operation-message').textContent=text;$('operation-message').className=stopped?'notice':'notice error';$('operation-message').hidden=false;notice(()=>t(stopped?'已取消':'操作未完成，日志已保留'),!stopped);}
+      finally{await rfOff();state.pn.signal=null;state.busy=false;state.abort=null;$('operation-dialog').classList.remove('running');live('cancel-operation',()=>t('关闭'));if(state.io?.error){await state.io.close();state.io=state.pn=null;setConnection(false);}}
     }catch(e){notice(e.message,true);}finally{state.gate=false;lock();}}
   function sleepFrame(){return new Promise(resolve=>requestAnimationFrame(()=>resolve()));}
-  function cancelOperation(){if(state.busy){state.abort?.abort();log('WARN','取消','已请求停止，正在尝试关闭射频场。');}if($('operation-dialog').open)$('operation-dialog').close();}
+  function cancelOperation(){if(state.busy){state.abort?.abort();log('WARN','取消',t('已请求停止，正在尝试关闭射频场。'));}if($('operation-dialog').open)$('operation-dialog').close();}
   $('cancel-operation').onclick=$('operation-close').onclick=cancelOperation;$('operation-dialog').oncancel=e=>{e.preventDefault();cancelOperation();};
   $('send').onclick=()=>operate('send');$('clear').onclick=()=>operate('clear');$('refresh').onclick=()=>operate('refresh');$('probe').onclick=()=>operate('probe');
   window.addEventListener('beforeunload',e=>{if(state.busy){e.preventDefault();e.returnValue='';}});
-  if(!serialAvailable){$('browser-notice').hidden=false;$('browser-notice').textContent=mobile?'手机版不支持连接读写器或使用手机 NFC 刷屏。请在电脑 Chrome / Edge 中打开，并通过 USB 连接 PN532 / PCR532；此处仅可编辑图片。':'当前环境无法访问 Web Serial。请使用桌面 Chrome / Edge，通过本地 HTML 文件、localhost 或 HTTPS 打开，并通过 USB 连接 PN532 / PCR532。图片编辑仍可使用。';}
-  log('INFO','就绪','离线工作台 v'+data.version+'；图片和日志仅在本地处理。');
+  if(!serialAvailable){$('browser-notice').hidden=false;live('browser-notice',()=>t(mobile?'手机版不支持连接读写器或使用手机 NFC 刷屏。请在电脑 Chrome / Edge 中打开，并通过 USB 连接 PN532 / PCR532；此处仅可编辑图片。':'当前环境无法访问 Web Serial。请使用桌面 Chrome / Edge，通过本地 HTML 文件、localhost 或 HTTPS 打开，并通过 USB 连接 PN532 / PCR532。图片编辑仍可使用。'));}
+  log('INFO','就绪',t('离线工作台 v{0}；图片和日志仅在本地处理。',data.version));
   filterScreens(preferences.screen||'panel_generic_33');labels();loadMatchedSample();lock();
   // Exposed state contains no serial permissions; tests exercise the same public operation buttons.
   window.InkNfcApp={state,data,render,schedule,composed};

@@ -42,7 +42,7 @@ def build():
     lzo = web.joinpath("vendor/lzo1x.cjs").read_text(encoding="utf-8")
     lzo = "\n".join(line for line in lzo.splitlines() if not line.startswith("//# sourceMappingURL="))
     javascript = "window.Lzo = (() => {const module={exports:{}};const exports=module.exports;\n" + lzo + "\nreturn module.exports;})();\n"
-    javascript += web.joinpath("core.js").read_text(encoding="utf-8") + "\n" + web.joinpath("app.js").read_text(encoding="utf-8")
+    javascript += "\n".join(web.joinpath(name).read_text(encoding="utf-8") for name in ("i18n.js", "core.js", "app.js"))
     html = web.joinpath("index.template.html").read_text(encoding="utf-8")
     css = web.joinpath("style.css").read_text(encoding="utf-8")
     css += "\n" + web.joinpath("layout.css").read_text(encoding="utf-8")

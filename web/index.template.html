@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
   <div class="brand"><span class="brand-mark" data-icon="Nfc"></span><div><h1>Ink NFC</h1><span>FMSC · 墨水屏工作台</span></div></div>
-  <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection-text">未连接读写器</span><button id="connect" class="button primary"><span data-icon="Usb"></span><span>连接读写器</span></button><button id="disconnect" class="icon-button" title="断开读写器" aria-label="断开读写器" disabled><span data-icon="Unplug"></span></button></div>
+  <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection-text">未连接读写器</span><button id="connect" class="button primary"><span data-icon="Usb"></span><span>连接读写器</span></button><select id="language" title="Language / 语言" aria-label="Language / 语言"><option value="">系统语言</option><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select><button id="disconnect" class="icon-button" title="断开读写器" aria-label="断开读写器" disabled><span data-icon="Unplug"></span></button></div>
 </header>
 <p id="hardware-requirement" class="hardware-requirement">PC专用：请通过 USB 连接 PN532 或 PCR532 读写器。手机浏览器和手机自带 NFC 无法执行刷屏。</p>
 <div id="browser-notice" class="notice browser-notice" hidden></div>

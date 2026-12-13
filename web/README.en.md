@@ -8,6 +8,8 @@ Use the [online WebUI](https://solar2ain.github.io/ink-nfc-fmsc-by-pn532/) with 
 
 Download `index.html` and open it in desktop Chrome or Edge. This one file includes the page, panel recipes, image processing and compression. It requires no Python, server, additional files or online dependencies.
 
+Use the language selector in the header to switch between 中文 and English without clearing the canvas or disconnecting the reader. The default is Chinese for a Chinese browser language and English otherwise. Manual selection is saved locally; select **System language** to restore automatic selection.
+
 Connect a PN532 / PCR532 UART reader using the connect button. Connection first reads D1 to match the image format, without PIN authentication, configuration writes or refresh. The operating system must recognize the port. Close Python, terminals or other apps holding it. PC/SC and direct SPI/I2C readers are not supported.
 
 After swapping boards, use the read-screen-info button next to the screen heading to match the image format again.
@@ -16,7 +18,7 @@ The page checks Web Serial and secure-context availability. Localhost and HTTPS 
 
 ## Images and Panels
 
-D1 selection is automatic only for a unique match. Select among multiple candidates, or switch to manual panel selection when there is no match. D1 describes the stored layout, not the complete driver or physical glass. Different controllers and A0/A1 may share D1 fields; the app does not guess.
+D1 describes the stored layout, not the physical display's controller or colors. The WebUI preselects a matching format for standard displays; change it if another candidate matches the actual display. When D1 cannot distinguish Huawei A0, A0.1, A1, or A1.1, select the variant before uploading. Switch to manual selection if there is no match.
 
 After confirming the image format, open, drop or paste an image, or choose the original Mountain and Sea / Light and Distance illustrations in the sample gallery. The editor supports panning, crop/contain/stretch, zoom, rotation, mirroring, brightness, contrast, dithering and presets. Drawing and erasing retain the current preview and support undo/redo. Export as PNG. Manual selection and image editing also work without hardware.
 

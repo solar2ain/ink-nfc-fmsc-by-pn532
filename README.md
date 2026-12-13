@@ -52,7 +52,7 @@ python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port C
 ```
 
 > [!CAUTION]
-> **请明确保留 `--use-stored-driver`，不要添加 `--overwrite-driver`。** 新版默认保留当前驱动；该参数同时兼容旧版需要显式保留的行为。当前自定义 A1 配方实测返回 `68CA`。保留驱动不能恢复已被覆盖的原厂信息。
+> **使用原厂驱动时，不要添加 `--overwrite-driver`。** 新版默认保留当前驱动；`--use-stored-driver` 可省略，上例保留它以兼容旧版。当前自定义 A1 配方实测返回 `68CA`。保留驱动不能恢复已被覆盖的原厂信息。
 
 使用华为驱动板刷新 Osptek 1.54 英寸 E6 墨水屏。
 
@@ -64,7 +64,9 @@ https://github.com/user-attachments/assets/fd2017f3-80f8-404b-bc5e-848eb191e1c7
 
 下载 [web/index.html](web/index.html)，用桌面 Chrome 或 Edge 打开，点击“连接读写器”并选择 PN532 / PCR532 的串口。**单个 HTML 即可使用，无需安装 Python、启动服务或联网加载依赖。** 图片和日志在浏览器本地处理。
 
-连接后先只读 D1：唯一匹配时自动选中图像格式，有多个候选时要求确认，也可切换“手动指定屏幕”。随后选择图片或内置示例，编辑并刷新。示例图库提供“山海相逢”和“灯下远方”两幅插画。
+界面默认跟随浏览器首选语言：中文使用中文界面，其他语言使用英文。可在顶部切换「中文 / English」，浏览器会记住选择；选回「系统语言」即可恢复自动选择。
+
+连接后先只读 D1 并预选图像格式。同一布局可能对应不同屏幕或颜色，可在下拉菜单中切换。对于 D1 无法区分的华为 A0/A1 系列变体，须先选择实际型号再传图；无匹配项时可切换至手动选择。随后可选择图片或内置示例，编辑并刷新。
 
 支持现有可用屏幕目录、图片编辑、抖动、测试图、原生单色、清白和已有图槽重刷。默认保留板内驱动；只有开启“覆盖内置驱动”并确认风险后才写入所选配置。NFC 供电、接线和存储容量限制同样适用；浏览器版不包含实验性功耗调节功能。
 
@@ -150,12 +152,12 @@ python -m ink_nfc_fmsc refresh --screen SSD1683-400x300-BWR --port COMxx
 
 ### 使用板内原厂驱动
 
-默认先读 D1，保留驱动板当前保存的驱动。`--screen` 只明确图像格式，`--use-stored-driver` 仍可显式保留该策略。以下 A1 命令不写 DA/DB，使用 D3 传图并由 D4 执行板内流程；状态查询默认 9 Hz：
+默认先读 D1，保留板内驱动。`--screen` 只指定图像格式，`--use-stored-driver` 可省略。`--uid` 也可省略；需要锁定某一块驱动板时再指定。以下 A1 命令不写 DA/DB，使用 D3 传图并由 D4 执行板内流程；状态查询默认 9 Hz：
 
 ```sh
-python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port COMxx
-python -m ink_nfc_fmsc send picture.png --screen huawei-a1 --use-stored-driver --port COMxx
-python -m ink_nfc_fmsc clear --screen huawei-a1 --use-stored-driver --port COMxx
+python -m ink_nfc_fmsc send-test --screen huawei-a1 --port COMxx
+python -m ink_nfc_fmsc send picture.png --screen huawei-a1 --port COMxx
+python -m ink_nfc_fmsc clear --screen huawei-a1 --port COMxx
 ```
 
 `--screen` 在此模式下只选择分辨率、颜色和像素编码，不安装该屏幕的驱动配方；仍会检查板内配置是否匹配。A0 可将屏幕名称替换为 `huawei-a0`，但不代表已实测成功。读写器默认自动兼容 PN532/PCR532。

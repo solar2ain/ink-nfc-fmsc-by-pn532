@@ -52,7 +52,7 @@ python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port C
 ```
 
 > [!CAUTION]
-> **Keep `--use-stored-driver` explicit and do not add `--overwrite-driver`.** New versions preserve the driver by default; the flag also protects use with older versions. The custom A1 recipe returned `68CA` in testing. Preservation cannot restore already overwritten factory data.
+> **Do not add `--overwrite-driver` when using the factory driver.** Current versions preserve the stored driver by default. The example keeps the optional `--use-stored-driver` flag for compatibility with older versions. The custom A1 profile returned `68CA` in testing. This option cannot restore factory data that was already overwritten.
 
 Huawei driver board refreshing an Osptek 1.54-inch E6 e-paper display.
 
@@ -64,7 +64,9 @@ https://github.com/user-attachments/assets/fd2017f3-80f8-404b-bc5e-848eb191e1c7
 
 Download [web/index.html](web/index.html), open it in desktop Chrome or Edge, and select the PN532 / PCR532 serial port using the connect button. **The single HTML works without installing Python, running a server, or fetching online dependencies.** Images and logs are processed locally.
 
-Connection first reads D1: a unique image format is selected automatically; ambiguous formats require a choice. Manual selection remains available. Then choose an image or an original illustration from the offline gallery and edit it.
+The interface uses Chinese when your browser's preferred language is Chinese and English otherwise. Use the language selector in the header to switch between 中文 and English. The browser remembers your choice; select **System language** to restore automatic selection.
+
+On connection, the WebUI reads D1 and preselects an image format. A layout may match different displays or colors; change the selection if needed. If D1 cannot distinguish Huawei A0/A1 variants, select the physical model before uploading. Switch to manual selection if there is no match.
 
 The browser app includes the available panel catalog, image editing, dithering, test patterns, native solid colors, clearing and stored-image refresh. It preserves the stored driver by default. Only explicitly enabling overwrite and confirming the risk installs another configuration. Power, wiring and storage limits still apply; experimental power tuning is not included.
 
@@ -150,12 +152,12 @@ Test patterns use a landscape layout by default, including portrait panel models
 
 ### Using the Stored Factory Driver
 
-The default flow reads D1 first and preserves the current driver. `--screen` specifies the image format; `--use-stored-driver` can still make preservation explicit. These A1 commands do not write DA/DB: D3 uploads the image and D4 runs the stored sequence. Status polling defaults to 9 Hz:
+By default, the CLI reads D1 first and preserves the stored driver. `--screen` selects the image format; `--use-stored-driver` is optional. Use `--uid` only when you want to lock the operation to a specific board. These A1 commands do not write DA/DB: D3 uploads the image and D4 runs the stored sequence. Status polling defaults to 9 Hz:
 
 ```sh
-python -m ink_nfc_fmsc send-test --screen huawei-a1 --use-stored-driver --port COMxx
-python -m ink_nfc_fmsc send picture.png --screen huawei-a1 --use-stored-driver --port COMxx
-python -m ink_nfc_fmsc clear --screen huawei-a1 --use-stored-driver --port COMxx
+python -m ink_nfc_fmsc send-test --screen huawei-a1 --port COMxx
+python -m ink_nfc_fmsc send picture.png --screen huawei-a1 --port COMxx
+python -m ink_nfc_fmsc clear --screen huawei-a1 --port COMxx
 ```
 
 In this mode, `--screen` selects only resolution, colors and pixel encoding, without installing that panel's driver recipe. Stored configuration compatibility is still checked. For A0, substitute `huawei-a0`; this is not a claim of tested success. Reader compatibility with PN532/PCR532 is automatic by default.

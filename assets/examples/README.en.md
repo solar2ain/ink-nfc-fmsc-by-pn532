@@ -6,7 +6,7 @@
 
 `samples/` contains 18 PNGs: BWR, BWRY and E6 at each of 400x300, 768x552, 250x128, 240x240, 400x400 and 720x480. Files are named `palette-widthxheight.png`. Every image contains all colors of its native palette. Portrait panel formats are represented by landscape images and rotated during preparation.
 
-BWR uses Mountain and Sea, BWRY uses the new Autumn Path illustration, and E6 uses Light and Distance. The WebUI selects a built-in sample by panel palette and size, including a preview for ambiguous D1 candidates that share these properties. Ambiguity still requires confirmation before upload. Uploaded pictures and drawings are never replaced automatically.
+BWR uses Where Mountains Meet the Sea, BWRY uses Autumn Mountain Trail, and E6 uses A Light in the Distance. The WebUI selects a built-in sample by the image format's palette and size. If D1 cannot distinguish Huawei A0/A1 variants, select the physical model before uploading. Uploaded pictures and drawings are never replaced automatically.
 
 Run `python tools/build_sample_images.py`, then `python tools/build_webui.py` to rebuild assets and the offline HTML. These files contain images only, not panel drivers or physical-panel identification.
 
