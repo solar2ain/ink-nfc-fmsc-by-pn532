@@ -64,7 +64,7 @@ https://github.com/user-attachments/assets/fd2017f3-80f8-404b-bc5e-848eb191e1c7
 
 Download [web/index.html](web/index.html), open it in desktop Chrome or Edge, and select the PN532 / PCR532 serial port using the connect button. **The single HTML works without installing Python, running a server, or fetching online dependencies.** Images and logs are processed locally.
 
-The interface uses Chinese when your browser's preferred language is Chinese and English otherwise. Use the language selector in the header to switch between 中文 and English. The browser remembers your choice; select **System language** to restore automatic selection.
+The interface uses Chinese when your browser's preferred language is Chinese and English otherwise. Use the language selector in the header to switch between 中文 and English. The browser remembers your choice; select **Follow system** to restore automatic selection.
 
 On connection, the WebUI reads D1 and preselects an image format. A layout may match different displays or colors; change the selection if needed. If D1 cannot distinguish Huawei A0/A1 variants, select the physical model before uploading. Switch to manual selection if there is no match.
 

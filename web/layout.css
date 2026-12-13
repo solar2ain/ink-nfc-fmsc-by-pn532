@@ -2,10 +2,11 @@
 .workspace{min-height:calc(100dvh - 151px)}
 #probe{height:28px;padding:0 8px;gap:4px;flex:none}
 #probe svg{width:14px;height:14px}
+.header-start{display:flex;align-items:center;gap:16px;flex:none}
 #language{width:130px;min-height:34px;padding:0 6px;border:1px solid var(--line);border-radius:4px;color:inherit;background:white}
 .screen-spec{gap:8px}.screen-spec strong{white-space:nowrap}#screen-color{text-align:right;min-width:0;overflow-wrap:anywhere}
-@media(max-width:560px){.connection #connect{width:34px;padding:0}.connection #connect span:last-child,.brand>div>span{display:none}}
-@media(max-width:360px){.topbar .brand-mark{display:none}}
+@media(max-width:560px){.header-start{gap:8px}.connection #connect{width:34px;padding:0}.connection #connect span:last-child,.brand>div>span{display:none}}
+@media(max-width:380px){.topbar .brand-mark{display:none}}
 #detection-note.selection-needed{color:#785525;background:#fff8ee;border-left:2px solid #bf8d4b;padding:7px 8px}
 #screen[aria-invalid=true]{border-color:#bf8d4b}
 .editor-top.action-bar{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;min-height:54px;margin:0;padding:0 0 12px;border:0}

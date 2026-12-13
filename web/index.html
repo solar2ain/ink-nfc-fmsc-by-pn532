@@ -14,10 +14,11 @@
 .workspace{min-height:calc(100dvh - 151px)}
 #probe{height:28px;padding:0 8px;gap:4px;flex:none}
 #probe svg{width:14px;height:14px}
+.header-start{display:flex;align-items:center;gap:16px;flex:none}
 #language{width:130px;min-height:34px;padding:0 6px;border:1px solid var(--line);border-radius:4px;color:inherit;background:white}
 .screen-spec{gap:8px}.screen-spec strong{white-space:nowrap}#screen-color{text-align:right;min-width:0;overflow-wrap:anywhere}
-@media(max-width:560px){.connection #connect{width:34px;padding:0}.connection #connect span:last-child,.brand>div>span{display:none}}
-@media(max-width:360px){.topbar .brand-mark{display:none}}
+@media(max-width:560px){.header-start{gap:8px}.connection #connect{width:34px;padding:0}.connection #connect span:last-child,.brand>div>span{display:none}}
+@media(max-width:380px){.topbar .brand-mark{display:none}}
 #detection-note.selection-needed{color:#785525;background:#fff8ee;border-left:2px solid #bf8d4b;padding:7px 8px}
 #screen[aria-invalid=true]{border-color:#bf8d4b}
 .editor-top.action-bar{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;min-height:54px;margin:0;padding:0 0 12px;border:0}
@@ -30,12 +31,45 @@
 @media(max-width:1150px){.editor-file-actions .button-label{display:none}.editor-file-actions #open-image,.editor-file-actions #clear{width:34px;padding:0}.editor-tools .operation-status{max-width:90px}}
 @media(max-width:720px){.hardware-requirement{padding:9px 15px;font-size:11px}.image-heading{display:none}.editor-top.action-bar{min-height:48px;justify-content:flex-start}.editor-file-actions{width:100%;gap:4px}.editor-file-actions .action-buttons{flex:1;gap:4px}.actions-divider{margin:0 3px}.editor-tools{gap:4px;min-height:44px}.editor-tools .tool-group{gap:1px}.editor-tools .tool-group+.tool-group{padding-left:5px}.editor-tools .icon-button{width:27px;height:30px}.editor-tools .operation-status{display:none}.canvas-area{padding:0 0 20px}}
 @media(max-width:380px){.editor{padding-left:12px;padding-right:12px}.editor-file-actions{gap:3px}.editor-file-actions .icon-button{width:26px}.editor-file-actions #open-image,.editor-file-actions #clear{width:28px}.editor-file-actions .action-buttons{gap:3px}.editor-file-actions #send{padding:0 6px}.actions-divider{margin:0 2px}.editor-tools{gap:2px}.editor-tools .tool-group{gap:0}.editor-tools .icon-button{width:25px}.editor-tools .tool-group+.tool-group{padding-left:4px}}
+
+.sidebar-footer{flex-direction:column;justify-content:center;gap:10px;text-align:center}
+.theme-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;width:100%;max-width:240px;min-width:0;margin:0;padding:3px;border:1px solid var(--line);border-radius:6px}
+.theme-picker legend,.theme-picker input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.theme-picker label{position:relative;cursor:pointer}
+.theme-picker span{display:grid;place-items:center;min-height:30px;padding:0 4px;border-radius:3px;white-space:nowrap}
+.theme-picker input:checked+span{background:#dceee5;color:#145644;font-weight:650}
+.theme-picker label:hover span{box-shadow:inset 0 0 0 1px var(--line)}
+.theme-picker input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:600px){.sidebar .sidebar-footer{display:flex;grid-column:1/-1;border-bottom:1px solid var(--line);padding:12px 16px}}
+
+:root[data-theme=dark]{color-scheme:dark;color:#e0e7e5;background:#151a1b;--accent:#78cfb4;--line:#3a4647;--muted:#a5b3b0;--red:#ef8d86;--surface:#202728;--raised:#2a3334;--active:#28433c;--warning:#f2c584;--warning-bg:#30271d;--warning-line:#665036;--error-bg:#382323;--error-line:#704240}
+[data-theme=dark] :is(.topbar,.sidebar,.adjustments,.bottom-bar,.modal,.modal-header,.render-state,.example-item,.segmented){background:var(--surface);color:inherit}
+[data-theme=dark] :is(.field,.range-field,.range-field output,.example-item>span){color:var(--muted)}
+[data-theme=dark] :is(.button,.icon-button,.field select,.field input:not([type=range])),
+[data-theme=dark] :is(#language,#example-color){color:inherit;background:var(--surface);border-color:var(--line)}
+[data-theme=dark] .tool-group .icon-button{border-color:transparent;background:transparent}
+[data-theme=dark] :is(.button,.icon-button):hover:not(:disabled){background:var(--raised);border-color:#5f7870}
+[data-theme=dark] :is(.brand-mark,.button.primary,.button.primary:hover:not(:disabled)){background:var(--accent);border-color:var(--accent);color:#10231d}
+[data-theme=dark] .button.danger,[data-theme=dark] .button.danger:hover:not(:disabled){background:#a9403a;color:#fff;border-color:#cf6a64}
+[data-theme=dark] :is(.icon-button.selected,.icon-button[aria-pressed=true],.theme-picker input:checked+span,.canvas-area.drag-over){background:var(--active);color:var(--accent)}
+[data-theme=dark] input[role=switch]:not(:checked){background:#526160}
+[data-theme=dark] :is(.notice,.hardware-requirement,#detection-note.selection-needed){background:var(--warning-bg);color:var(--warning);border-color:var(--warning-line)}
+[data-theme=dark] :is(.inline-note.warning,.log-WARN){color:var(--warning)}
+[data-theme=dark] :is(.notice.error,.danger-notice){background:var(--error-bg);color:#ffb3ab;border-color:var(--error-line)}
+[data-theme=dark] :is(.notice.success,.operation-visual){background:#243832;color:#a8e4cc;border-color:#3e6055}
+[data-theme=dark] .wide-modal pre{background:#181d1e}
+[data-theme=dark] .log-ERROR{color:#ffb3ab}
+[data-theme=dark] .log-SUCCESS{color:#a8e4cc}
+[data-theme=dark] .canvas-holder canvas{box-shadow:0 5px 20px #0006,0 0 0 1px #65716d}
 </style>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="brand-mark" data-icon="Nfc"></span><div><h1>Ink NFC</h1><span>FMSC · 墨水屏工作台</span></div></div>
-  <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection-text">未连接读写器</span><button id="connect" class="button primary"><span data-icon="Usb"></span><span>连接读写器</span></button><select id="language" title="Language / 语言" aria-label="Language / 语言"><option value="">系统语言</option><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select><button id="disconnect" class="icon-button" title="断开读写器" aria-label="断开读写器" disabled><span data-icon="Unplug"></span></button></div>
+  <div class="header-start">
+    <div class="brand"><span class="brand-mark" data-icon="Nfc"></span><div><h1>Ink NFC</h1><span>FMSC · 墨水屏工作台</span></div></div>
+    <select id="language" title="Language / 语言" aria-label="Language / 语言"><option value="">系统语言</option><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
+  </div>
+  <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection-text">未连接读写器</span><button id="connect" class="button primary"><span data-icon="Usb"></span><span>连接读写器</span></button><button id="disconnect" class="icon-button" title="断开读写器" aria-label="断开读写器" disabled><span data-icon="Unplug"></span></button></div>
 </header>
 <p id="hardware-requirement" class="hardware-requirement">PC专用：请通过 USB 连接 PN532 或 PCR532 读写器。手机浏览器和手机自带 NFC 无法执行刷屏。</p>
 <div id="browser-notice" class="notice browser-notice" hidden></div>
@@ -65,9 +99,17 @@
       <label class="field">分段<select id="passes" data-lock><option value="auto">自动（容量不足时）</option><option value="full">仅整帧</option><option value="two">两段刷新</option><option value="first">仅第一段</option><option value="second">仅第二段</option></select></label>
       <div class="field-pair"><label class="field">充能 / ms<input id="charge" type="number" min="0" max="30000" value="1000" data-lock></label><label class="field">包间隔 / ms<input id="packet-delay" type="number" min="0" max="5000" value="0" data-lock></label></div>
       <div class="field-pair"><label class="field">刷新前 / ms<input id="pre-refresh" type="number" min="0" max="30000" value="0" data-lock></label><label class="field">首次 DE / ms<input id="first-de" type="number" min="0" max="30000" value="0" data-lock></label></div>
-      <div class="field-pair"><label class="field">DE / Hz<input id="de-hz" type="number" min="0.1" max="20" step="0.1" value="9" data-lock></label><label class="field">DE 超时 / 秒<input id="de-timeout" type="number" min="2" max="60" value="5" data-lock></label></div>
+      <div class="field-pair"><label class="field">DE / Hz<input id="de-hz" type="number" min="0.1" max="20" step="0.1" value="9" data-lock></label><label class="field">DE 超时 / 秒<input id="de-timeout" type="number" min="2" max="60" placeholder="5" title="留空时使用该屏幕的默认等待时间" data-lock></label></div>
     </div></details>
-    <div class="sidebar-footer"><span id="version"></span></div>
+    <div class="sidebar-footer">
+      <fieldset id="theme" class="theme-picker">
+        <legend>外观</legend>
+        <label><input type="radio" name="theme" value="light"><span>亮色</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>暗色</span></label>
+        <label><input type="radio" name="theme" value="auto" checked><span>自动</span></label>
+      </fieldset>
+      <span id="version"></span>
+    </div>
   </aside>
   <section class="editor" aria-label="图像编辑">
     <div class="editor-top action-bar"><div class="image-heading"><h2 id="image-title">山海相逢</h2><span id="image-meta" class="muted">400 × 300</span></div><div class="editor-file-actions"><input id="file" type="file" accept="image/*" hidden><button id="open-image" class="button" title="打开图片" aria-label="打开图片" data-lock><span data-icon="ImagePlus"></span><span class="button-label">打开图片</span></button><button id="examples" class="icon-button" title="示例图库" aria-label="示例图库" data-lock><span data-icon="ImagePlus"></span></button><button id="test-image" class="icon-button" title="载入测试图" aria-label="载入测试图" data-lock><span data-icon="Grid2X2"></span></button><button id="download" class="icon-button" title="下载屏幕预览 PNG" aria-label="下载屏幕预览 PNG"><span data-icon="Download"></span></button><span class="actions-divider" aria-hidden="true"></span><div class="action-buttons"><button id="clear" class="button" title="清白" aria-label="清白" data-hardware disabled><span data-icon="Square"></span><span class="button-label">清白</span></button><button id="refresh" class="icon-button" title="重刷已有图槽，不传图" aria-label="重刷已有图槽，不传图" data-hardware disabled><span data-icon="RefreshCw"></span></button><button id="send" class="button primary" data-hardware disabled><span data-icon="Upload"></span>传图刷新</button></div></div></div>
@@ -586,7 +628,11 @@ return module.exports;})();
     "当前环境无法访问 Web Serial。请使用桌面 Chrome / Edge，通过本地 HTML 文件、localhost 或 HTTPS 打开，并通过 USB 连接 PN532 / PCR532。图片编辑仍可使用。": "Web Serial is unavailable here. Open this page in desktop Chrome or Edge from a local HTML file, localhost, or HTTPS, and connect a PN532 or PCR532 reader over USB. Image editing is still available.",
     "就绪": "Ready",
     "离线工作台 v{0}；图片和日志仅在本地处理。": "Offline workbench v{0}. Images and logs are processed locally.",
-    "系统语言": "System language",
+    "系统语言": "Follow system",
+    "外观": "Appearance",
+    "亮色": "Light",
+    "暗色": "Dark",
+    "留空时使用该屏幕的默认等待时间": "Leave blank to use the display's default timeout",
     "ATS 长度无效": "Invalid ATS length",
     "ATS FSCI 无效": "Invalid ATS FSCI",
     "ATS 接口字节缺失": "Missing ATS interface byte",
@@ -1165,6 +1211,20 @@ return module.exports;})();
   I.bind($('connect'),'@title',()=>t('连接读写器'));
   $('language').value=I.preference;
   $('language').onchange=()=>I.choose($('language').value);
+  const themeSystem=matchMedia('(prefers-color-scheme: dark)'),themeKey='ink-nfc-web-theme';
+  let theme='auto';
+  try{const value=localStorage.getItem(themeKey);if(value==='light'||value==='dark')theme=value;}catch(_){}
+  function applyTheme(){
+    document.documentElement.dataset.theme=theme==='auto'?(themeSystem.matches?'dark':'light'):theme;
+    $('theme').querySelector(`input[value="${theme}"]`).checked=true;
+  }
+  $('theme').onchange=event=>{
+    theme=event.target.value;
+    try{localStorage.setItem(themeKey,theme);}catch(_){}
+    applyTheme();
+  };
+  themeSystem.addEventListener('change',applyTheme);
+  applyTheme();
   const screenChoices=data.profiles.flatMap(p=>[p,...(p.id==='huawei_a0_jd79665'?[{...p,id:'huawei_a0x',name:'A0.1 · 左右半屏互换（552 行）',row_mapping:'a0_half_swap',stored_only:true}]:p.id==='huawei_a1_jd79665'?[{...p,id:'huawei_a11_factory',name:'A1.1 · 原厂 552 行',stored_only:true}]:[])]);
   const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),serialAvailable=!!navigator.serial&&isSecureContext&&!mobile;
   const state={source:null,sourceName:'',kind:'image',sample:null,ink:null,strokeActive:false,native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
@@ -1204,9 +1264,12 @@ return module.exports;})();
   for(const preset of data.presets)option($('preset'),preset,()=>t(presetNames[preset]));
   option($('controller'),'all',()=>t('全部主控'));for(const name of [...new Set(data.profiles.map(p=>p.controller))].sort())option($('controller'),name,name);
   let preferences={};try{preferences=JSON.parse(localStorage.getItem('ink-nfc-web-settings')||'{}');}catch(_){}
-  const persisted=['fit','preview-orientation','scale','contrast','brightness','algorithm','strength','preset','heavy-ink','board','transport','reader','baud','packet-delay','pre-refresh','first-de','de-hz','de-timeout','charge'];
+  const persisted=['fit','preview-orientation','scale','contrast','brightness','algorithm','strength','preset','heavy-ink','board','transport','reader','baud','packet-delay','pre-refresh','first-de','de-hz','charge'];
   for(const id of persisted)if(preferences[id]!==undefined){const el=$(id);if(el.type==='checkbox')el.checked=!!preferences[id];else if(el.type==='range'||el.type==='number')el.value=preferences[id];else if([...el.options].some(o=>o.value===preferences[id]))el.value=preferences[id];}
-  function savePreferences(){try{const p={screen:state.profile?.id};for(const id of persisted)p[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;localStorage.setItem('ink-nfc-web-settings',JSON.stringify(p));}catch(_) {}}
+  const legacyDE=preferences['de-timeout'];
+  $('de-timeout').value=preferences['de-timeout-override']??(legacyDE==='5'?'':legacyDE??'');
+  $('de-timeout').addEventListener('change',savePreferences);
+  function savePreferences(){try{const p={screen:state.profile?.id,'de-timeout-override':$('de-timeout').value};for(const id of persisted)p[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;localStorage.setItem('ink-nfc-web-settings',JSON.stringify(p));}catch(_) {}}
   function log(level,stage,text){const row={time:new Date().toISOString(),level,stage:t(stage),text};state.logs.push(row);if(state.logs.length>2500)state.logs.shift();$('log-count').textContent=state.logs.length;
     if($('log-dialog').open)renderLogs();}
   function renderLogs(){const pre=$('log-output'),atBottom=pre.scrollHeight-pre.scrollTop-pre.clientHeight<50;pre.replaceChildren();for(const row of state.logs){const line=document.createElement('div');line.className='log-'+row.level;line.textContent=`[${new Date(row.time).toLocaleTimeString(I.language==='en'?'en-GB':'zh-CN',{hour12:false})}] [${row.level}] [${row.stage}] ${row.text}`;pre.append(line);}if(atBottom)pre.scrollTop=pre.scrollHeight;}
@@ -1242,7 +1305,7 @@ return module.exports;})();
     $('palette').replaceChildren();$('paint-palette').replaceChildren();C.COLORS[p.color_name].forEach((rgb,index)=>{
       for(const id of ['palette','paint-palette']){const button=document.createElement('button');button.className='swatch'+(index===state.paint&&id==='paint-palette'?' active':'');button.style.background=`rgb(${rgb})`;I.bind(button,'@title',()=>t(rgbName(rgb)));I.bind(button,'@aria-label',()=>t(rgbName(rgb)));if(id==='palette')button.disabled=true;else{button.dataset.lock='';button.onclick=()=>{state.paint=index;document.querySelectorAll('#paint-palette button').forEach((b,i)=>b.classList.toggle('active',i===index));};}$(id).append(button);}
     });
-    updateSelectionPrompt();updateDriverNotice();if(state.kind==='test')makeTest();else if(state.kind==='sample')loadMatchedSample();else schedule();savePreferences();}
+    updateSelectionPrompt();updateDriverNotice();$('de-timeout').placeholder=String(defaultDETimeout());if(state.kind==='test')makeTest();else if(state.kind==='sample')loadMatchedSample();else schedule();savePreferences();}
   function updateDriverNotice(){const overwrite=$('overwrite-driver').checked,matched=state.fields&&state.profile&&C.storedMatches(state.profile,state.fields),el=$('driver-notice');live('driver-notice',()=>t(overwrite?'将覆盖原厂 DA / DB 配置；当前工具无法还原。':state.fields&&!matched?'所选格式与 D1 不匹配；禁止传图。更换屏幕须显式允许覆盖。':'保留板内驱动，不写入 DA / DB。'));el.classList.toggle('warning',overwrite||!!state.fields&&!matched);lock();}
   function detectScreen(){
     state.candidates=C.matchScreens(screenChoices,state.fields);
@@ -1321,7 +1384,8 @@ return module.exports;})();
   preview.onpointerup=preview.onpointercancel=()=>{const painted=state.strokeActive;pointer=null;state.strokeActive=false;if(painted)schedule();};preview.addEventListener('wheel',e=>{if(state.busy||state.mode!=='move')return;e.preventDefault();$('scale').value=String(Math.max(.25,Math.min(4,Number($('scale').value)*(e.deltaY<0?1.08:.925))));schedule();},{passive:false});
   $('download').onclick=()=>canvas.toBlob(blob=>blob&&download(blob,'ink-nfc-'+state.profile.name+'.png'));
   function number(id,min,max){const v=Number($(id).value);if(!Number.isFinite(v)||v<min||v>max)throw Error(t('{0}超出允许范围',$(id).parentElement.textContent.trim()));return v;}
-  function settings(){return {keep:!$('overwrite-driver').checked,board:$('board').value,reader:$('reader').value,transport:$('transport').value,passes:$('passes').value,charge:number('charge',0,30000),packetDelay:number('packet-delay',0,5000),preRefresh:number('pre-refresh',0,30000),firstDE:number('first-de',0,30000),deHz:number('de-hz',.1,20),deTimeout:number('de-timeout',2,60)*1000,e6:$('e6').checked,twoPass:data.twoPass,codec:window.Lzo};}
+  function defaultDETimeout(){return state.profile?.id==='osptek_ht0154a10_e6_strict'?40:5;}
+  function settings(){return {keep:!$('overwrite-driver').checked,board:$('board').value,reader:$('reader').value,transport:$('transport').value,passes:$('passes').value,charge:number('charge',0,30000),packetDelay:number('packet-delay',0,5000),preRefresh:number('pre-refresh',0,30000),firstDE:number('first-de',0,30000),deHz:number('de-hz',.1,20),deTimeout:($('de-timeout').value===''?defaultDETimeout():number('de-timeout',2,60))*1000,e6:$('e6').checked,twoPass:data.twoPass,codec:window.Lzo};}
   function board(info){state.fields=info.fields;$('board-uid').textContent=info.uid;$('board-appid').textContent=info.appid;$('board-geometry').textContent=info.geometry;$('board-wake').textContent=info.wake+' · 7-bit';}
   function progress(value){live('operation-title',()=>t(value.phase==='upload'?'正在传图':'正在刷新'));live('operation-detail',()=>t(value.phase==='upload'?'图片传输中':'刷新进行中，请保持线圈位置不动'));$('progress-label').textContent=value.label;if(value.value===null)$('progress').removeAttribute('value');else $('progress').value=value.value;}
   function operationLog(level,stage,text){log(level,stage,text);if(state.busy){live('operation-title',()=>t(stage==='寻卡'?'等待驱动板':stage==='传图'?'正在传图':stage==='刷新'?'正在刷新':stage==='结果'?'刷新周期结束':stage));$('operation-detail').textContent=text;}}

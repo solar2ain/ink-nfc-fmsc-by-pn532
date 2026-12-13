@@ -46,6 +46,7 @@ def build():
     html = web.joinpath("index.template.html").read_text(encoding="utf-8")
     css = web.joinpath("style.css").read_text(encoding="utf-8")
     css += "\n" + web.joinpath("layout.css").read_text(encoding="utf-8")
+    css += "\n" + web.joinpath("theme.css").read_text(encoding="utf-8")
     html = html.replace("/*__STYLE__*/", css)
     html = html.replace("__BUNDLE_JSON__", payload).replace("/*__APP__*/", javascript)
     path = web / "index.html"

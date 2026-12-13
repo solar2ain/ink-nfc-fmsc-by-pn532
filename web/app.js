@@ -8,6 +8,20 @@
   I.bind($('connect'),'@title',()=>t('连接读写器'));
   $('language').value=I.preference;
   $('language').onchange=()=>I.choose($('language').value);
+  const themeSystem=matchMedia('(prefers-color-scheme: dark)'),themeKey='ink-nfc-web-theme';
+  let theme='auto';
+  try{const value=localStorage.getItem(themeKey);if(value==='light'||value==='dark')theme=value;}catch(_){}
+  function applyTheme(){
+    document.documentElement.dataset.theme=theme==='auto'?(themeSystem.matches?'dark':'light'):theme;
+    $('theme').querySelector(`input[value="${theme}"]`).checked=true;
+  }
+  $('theme').onchange=event=>{
+    theme=event.target.value;
+    try{localStorage.setItem(themeKey,theme);}catch(_){}
+    applyTheme();
+  };
+  themeSystem.addEventListener('change',applyTheme);
+  applyTheme();
   const screenChoices=data.profiles.flatMap(p=>[p,...(p.id==='huawei_a0_jd79665'?[{...p,id:'huawei_a0x',name:'A0.1 · 左右半屏互换（552 行）',row_mapping:'a0_half_swap',stored_only:true}]:p.id==='huawei_a1_jd79665'?[{...p,id:'huawei_a11_factory',name:'A1.1 · 原厂 552 行',stored_only:true}]:[])]);
   const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),serialAvailable=!!navigator.serial&&isSecureContext&&!mobile;
   const state={source:null,sourceName:'',kind:'image',sample:null,ink:null,strokeActive:false,native:false,profile:null,fields:null,candidates:[],selectionReady:false,loading:false,loadId:0,revision:0,prepared:null,rendering:false,queued:false,busy:false,gate:false,io:null,pn:null,abort:null,logs:[],mode:'move',paint:0,rotation:'auto',panX:0,panY:0,undo:[],redo:[]};
@@ -47,9 +61,12 @@
   for(const preset of data.presets)option($('preset'),preset,()=>t(presetNames[preset]));
   option($('controller'),'all',()=>t('全部主控'));for(const name of [...new Set(data.profiles.map(p=>p.controller))].sort())option($('controller'),name,name);
   let preferences={};try{preferences=JSON.parse(localStorage.getItem('ink-nfc-web-settings')||'{}');}catch(_){}
-  const persisted=['fit','preview-orientation','scale','contrast','brightness','algorithm','strength','preset','heavy-ink','board','transport','reader','baud','packet-delay','pre-refresh','first-de','de-hz','de-timeout','charge'];
+  const persisted=['fit','preview-orientation','scale','contrast','brightness','algorithm','strength','preset','heavy-ink','board','transport','reader','baud','packet-delay','pre-refresh','first-de','de-hz','charge'];
   for(const id of persisted)if(preferences[id]!==undefined){const el=$(id);if(el.type==='checkbox')el.checked=!!preferences[id];else if(el.type==='range'||el.type==='number')el.value=preferences[id];else if([...el.options].some(o=>o.value===preferences[id]))el.value=preferences[id];}
-  function savePreferences(){try{const p={screen:state.profile?.id};for(const id of persisted)p[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;localStorage.setItem('ink-nfc-web-settings',JSON.stringify(p));}catch(_) {}}
+  const legacyDE=preferences['de-timeout'];
+  $('de-timeout').value=preferences['de-timeout-override']??(legacyDE==='5'?'':legacyDE??'');
+  $('de-timeout').addEventListener('change',savePreferences);
+  function savePreferences(){try{const p={screen:state.profile?.id,'de-timeout-override':$('de-timeout').value};for(const id of persisted)p[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;localStorage.setItem('ink-nfc-web-settings',JSON.stringify(p));}catch(_) {}}
   function log(level,stage,text){const row={time:new Date().toISOString(),level,stage:t(stage),text};state.logs.push(row);if(state.logs.length>2500)state.logs.shift();$('log-count').textContent=state.logs.length;
     if($('log-dialog').open)renderLogs();}
   function renderLogs(){const pre=$('log-output'),atBottom=pre.scrollHeight-pre.scrollTop-pre.clientHeight<50;pre.replaceChildren();for(const row of state.logs){const line=document.createElement('div');line.className='log-'+row.level;line.textContent=`[${new Date(row.time).toLocaleTimeString(I.language==='en'?'en-GB':'zh-CN',{hour12:false})}] [${row.level}] [${row.stage}] ${row.text}`;pre.append(line);}if(atBottom)pre.scrollTop=pre.scrollHeight;}
@@ -85,7 +102,7 @@
     $('palette').replaceChildren();$('paint-palette').replaceChildren();C.COLORS[p.color_name].forEach((rgb,index)=>{
       for(const id of ['palette','paint-palette']){const button=document.createElement('button');button.className='swatch'+(index===state.paint&&id==='paint-palette'?' active':'');button.style.background=`rgb(${rgb})`;I.bind(button,'@title',()=>t(rgbName(rgb)));I.bind(button,'@aria-label',()=>t(rgbName(rgb)));if(id==='palette')button.disabled=true;else{button.dataset.lock='';button.onclick=()=>{state.paint=index;document.querySelectorAll('#paint-palette button').forEach((b,i)=>b.classList.toggle('active',i===index));};}$(id).append(button);}
     });
-    updateSelectionPrompt();updateDriverNotice();if(state.kind==='test')makeTest();else if(state.kind==='sample')loadMatchedSample();else schedule();savePreferences();}
+    updateSelectionPrompt();updateDriverNotice();$('de-timeout').placeholder=String(defaultDETimeout());if(state.kind==='test')makeTest();else if(state.kind==='sample')loadMatchedSample();else schedule();savePreferences();}
   function updateDriverNotice(){const overwrite=$('overwrite-driver').checked,matched=state.fields&&state.profile&&C.storedMatches(state.profile,state.fields),el=$('driver-notice');live('driver-notice',()=>t(overwrite?'将覆盖原厂 DA / DB 配置；当前工具无法还原。':state.fields&&!matched?'所选格式与 D1 不匹配；禁止传图。更换屏幕须显式允许覆盖。':'保留板内驱动，不写入 DA / DB。'));el.classList.toggle('warning',overwrite||!!state.fields&&!matched);lock();}
   function detectScreen(){
     state.candidates=C.matchScreens(screenChoices,state.fields);
@@ -164,7 +181,8 @@
   preview.onpointerup=preview.onpointercancel=()=>{const painted=state.strokeActive;pointer=null;state.strokeActive=false;if(painted)schedule();};preview.addEventListener('wheel',e=>{if(state.busy||state.mode!=='move')return;e.preventDefault();$('scale').value=String(Math.max(.25,Math.min(4,Number($('scale').value)*(e.deltaY<0?1.08:.925))));schedule();},{passive:false});
   $('download').onclick=()=>canvas.toBlob(blob=>blob&&download(blob,'ink-nfc-'+state.profile.name+'.png'));
   function number(id,min,max){const v=Number($(id).value);if(!Number.isFinite(v)||v<min||v>max)throw Error(t('{0}超出允许范围',$(id).parentElement.textContent.trim()));return v;}
-  function settings(){return {keep:!$('overwrite-driver').checked,board:$('board').value,reader:$('reader').value,transport:$('transport').value,passes:$('passes').value,charge:number('charge',0,30000),packetDelay:number('packet-delay',0,5000),preRefresh:number('pre-refresh',0,30000),firstDE:number('first-de',0,30000),deHz:number('de-hz',.1,20),deTimeout:number('de-timeout',2,60)*1000,e6:$('e6').checked,twoPass:data.twoPass,codec:window.Lzo};}
+  function defaultDETimeout(){return state.profile?.id==='osptek_ht0154a10_e6_strict'?40:5;}
+  function settings(){return {keep:!$('overwrite-driver').checked,board:$('board').value,reader:$('reader').value,transport:$('transport').value,passes:$('passes').value,charge:number('charge',0,30000),packetDelay:number('packet-delay',0,5000),preRefresh:number('pre-refresh',0,30000),firstDE:number('first-de',0,30000),deHz:number('de-hz',.1,20),deTimeout:($('de-timeout').value===''?defaultDETimeout():number('de-timeout',2,60))*1000,e6:$('e6').checked,twoPass:data.twoPass,codec:window.Lzo};}
   function board(info){state.fields=info.fields;$('board-uid').textContent=info.uid;$('board-appid').textContent=info.appid;$('board-geometry').textContent=info.geometry;$('board-wake').textContent=info.wake+' · 7-bit';}
   function progress(value){live('operation-title',()=>t(value.phase==='upload'?'正在传图':'正在刷新'));live('operation-detail',()=>t(value.phase==='upload'?'图片传输中':'刷新进行中，请保持线圈位置不动'));$('progress-label').textContent=value.label;if(value.value===null)$('progress').removeAttribute('value');else $('progress').value=value.value;}
   function operationLog(level,stage,text){log(level,stage,text);if(state.busy){live('operation-title',()=>t(stage==='寻卡'?'等待驱动板':stage==='传图'?'正在传图':stage==='刷新'?'正在刷新':stage==='结果'?'刷新周期结束':stage));$('operation-detail').textContent=text;}}

@@ -70,6 +70,14 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
     assert(await english.locator('#send').isEnabled());
     assert((await english.evaluate(()=>__mockSerial.apdus)).every(v=>[0xd1,0xd8].includes(v[1])));cases++;
     await english.evaluate(()=>{
+      const p=InkNfcApp.data.profiles.find(v=>v.id==='osptek_ht0154a10_e6_strict');
+      __mockSerial.geometry=p.expected_d1_a0;__mockSerial.scan=p.expected_d1_a1;__mockSerial.slots=p.planes;
+    });
+    await english.click('#probe');await english.waitForFunction(()=>!InkNfcApp.state.gate);
+    assert.equal(await english.locator('#screen').inputValue(),'osptek_ht0154a10_e6_strict');
+    assert.equal(await english.locator('#de-timeout').inputValue(),'');
+    assert.equal(await english.locator('#de-timeout').getAttribute('placeholder'),'40');cases++;
+    await english.evaluate(()=>{
       const p=InkNfcApp.data.profiles.find(v=>v.id==='panel_generic_33');
       __mockSerial.geometry=p.expected_d1_a0;__mockSerial.scan=p.expected_d1_a1;__mockSerial.slots=p.planes;
     });
@@ -85,6 +93,16 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
     assert.equal(await english.locator('#screen').inputValue(),'panel_generic_33');
     assert.deepEqual(await snapshot(),beforeLocale);
     await english.selectOption('#language','');assert.equal(await english.locator('#probe').innerText(),'Read display info');assert.deepEqual(await snapshot(),beforeLocale);cases++;
+    assert.equal(await english.locator('#de-timeout').getAttribute('placeholder'),'5');
+    const theme=()=>english.locator('html').getAttribute('data-theme');
+    await english.emulateMedia({colorScheme:'dark'});await english.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    assert.deepEqual(await snapshot(),beforeLocale);
+    await english.locator('#theme label').filter({hasText:'Light'}).click();assert.equal(await theme(),'light');
+    await english.locator('#theme label').filter({hasText:'Dark'}).click();assert.equal(await theme(),'dark');
+    await english.screenshot({path:path.join(out,'english-dark.png'),fullPage:true});
+    await english.locator('#theme label').filter({hasText:'Auto'}).click();assert.equal(await theme(),'dark');
+    await english.emulateMedia({colorScheme:'light'});await english.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+    assert.deepEqual(await snapshot(),beforeLocale);cases++;
     await english.check('#overwrite-driver');await english.click('#send');assert.match(await english.locator('#confirm-dialog').innerText(),/Factory settings may be permanently lost/);await english.click('#confirm-cancel');
     await english.uncheck('#overwrite-driver');await english.evaluate(()=>{__mockSerial.fault={command:0xde,sw:0x68ca};});await english.click('#send');
     await english.waitForFunction(()=>!InkNfcApp.state.busy&&!InkNfcApp.state.gate);
@@ -95,6 +113,8 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
       assert(await english.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`English overflow ${width}`);
       const brand=await english.locator('.brand').boundingBox(),picker=await english.locator('#language').boundingBox();
       assert(brand.x+brand.width<=picker.x,`English header overlap ${width}`);
+      const connection=await english.locator('.connection').boundingBox();
+      assert(picker.x+picker.width<=connection.x,`Language selector should be left of connection controls at ${width}`);
       await english.screenshot({path:path.join(out,`english-${width}.png`),fullPage:true});
     }cases++;
     await english.selectOption('#language','zh');await english.reload();await english.waitForFunction(()=>InkNfcApp.state.prepared);
