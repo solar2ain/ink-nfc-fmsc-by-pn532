@@ -36,7 +36,7 @@ def test_combined_screen_filters_accept_mixed_case(capsys):
     assert [row["id"] for row in rows] == ["JD79668AA-400x300-BWRY"]
 
 
-@pytest.mark.parametrize("flags,expected", [([], 5), (["--de-timeout", "3"], 3)])
+@pytest.mark.parametrize("flags,expected", [([], None), (["--de-timeout", "3"], 3)])
 def test_de_query_deadline_is_independent_of_total_refresh_deadline(flags, expected):
     from ink_nfc_fmsc.cli import serial_settings
     args = parse_args(["refresh", "--port", "SIM", "--timeout", "150", *flags])

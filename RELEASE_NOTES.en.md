@@ -2,11 +2,12 @@
 
 [中文](RELEASE_NOTES.md) | [English](RELEASE_NOTES.en.md)
 
-## WebUI Update · 2026-12-13
+## 0.2.1 · 2026-12-13
 
-- Added 18 resolution-matched BWR/BWRY/E6 examples. Four-color D1 previews select Autumn Path without replacing uploaded pictures or drawings.
-- Strokes appear in an independent drawing layer before dithering; new strokes are accepted while earlier processing is pending.
-- Ambiguous D1 candidates may update the shared size/palette preview, but upload still requires image-format confirmation and never installs a driver automatically.
+- The CLI and WebUI wait up to 40 seconds for each DE reply on the three Osptek E6 profiles. Other profiles keep the 5-second default. The timeout can be overridden; a lost link does not trigger a new refresh.
+- The WebUI supports Chinese and English, Light, Dark and Auto appearance, and an independent canvas orientation.
+- The WebUI preselects matching formats for standard displays. Ambiguous Huawei A0/A1 variants still require selection. Added an A0.1 image format that swaps the halves without writing the driver.
+- Added 18 bundled BWR, BWRY and E6 samples. Brush strokes appear immediately, before dithering finishes.
 
 ## 0.2.0 · 2026-12-11
 

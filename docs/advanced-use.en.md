@@ -33,7 +33,7 @@ Check the local `prepare` preview before uploading.
 | `--de-hz` | 9 | Target query frequency, limited by transport latency |
 | `--rf-timeout-ms` | 1000 | RF exchange waiting time |
 | `--d4-timeout` | 8 | Refresh-command response deadline in seconds, not waveform duration |
-| `--de-timeout` | 5 | Per-query DE response deadline in seconds, 2..60, including WTX waits |
+| `--de-timeout` | 40 for the three E6 profiles, 5 otherwise | Per-query DE response deadline in seconds, 2..60, including WTX waits |
 | `--timeout` | Panel-specific | Refresh observation limit in seconds |
 
 A DE deadline or transport error stops the operation without replaying D4. WTX requests are logged and show waiting progress; they do not reset the query deadline.

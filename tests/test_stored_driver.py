@@ -43,7 +43,7 @@ def simulated_device(monkeypatch, screen_name, *, board="huawei", mismatch=None,
             self.busy = False
             self.fields = {0xA0: bytes.fromhex(screen.value["expected_d1_a0"]),
                            0xA1: bytes.fromhex(screen.value["expected_d1_a1"]),
-                           0xB1: b"\x02", 0xD1: b"\x01" + b"\x00" * 6,
+                           0xB1: bytes((screen.value["planes"],)), 0xD1: b"\x01" + b"\x00" * 6,
                            0xC0: bytes.fromhex("201EA001" if board == "iphone" or screen_name == "huawei-a1" else "00000001"),
                            0xC1: activation.uid}
             if mismatch == "geometry":
@@ -103,6 +103,17 @@ def command(tmp_path, operation="clear", screen="huawei-a0", *, stored=True, **o
     for name, value in options.items():
         args += ["--" + name.replace("_", "-"), str(value)]
     return args
+
+
+@pytest.mark.parametrize("operation", ["send-test", "refresh"])
+def test_auto_detected_e6_uses_extended_de_timeout_without_driver_writes(tmp_path, monkeypatch, operation):
+    devs = simulated_device(monkeypatch, "osptek-e6-154")
+    assert cli.main([operation, "--port", "SIM", "--yes", "--confirm-e6-wiring",
+                     "--log-dir", str(tmp_path)]) == 0
+    dev = devs[0]
+    assert dev.log.summary["screen"] == "IST7513-240x240-E6"
+    assert dev.log.summary["de_timeout"] == 40
+    assert not any(apdu[1] in (0xDA, 0xDB) for apdu in dev.session.sent)
 
 
 @pytest.mark.parametrize("operation", ["send", "send-test", "send-color", "clear", "refresh"])

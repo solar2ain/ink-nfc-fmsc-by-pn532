@@ -10,7 +10,7 @@ Download `index.html` and open it in desktop Chrome or Edge. This one file inclu
 
 Use the language selector in the header to switch between 中文 and English without clearing the canvas or disconnecting the reader. The default is Chinese for a Chinese browser language and English otherwise. Manual selection is saved locally; select **Follow system** to restore automatic selection.
 
-The sidebar offers Light, Dark, and Auto appearance. Auto follows the system appearance; the theme does not affect the uploaded image. Leave the DE timeout blank to use the panel default: 40 seconds for `IST7513-240x240-E6` and 5 seconds for other panels.
+The sidebar offers Light, Dark, and Auto appearance. Auto follows the system appearance; the theme does not affect the uploaded image. Leave the DE timeout blank to use the panel default: 40 seconds for the three Osptek E6 profiles and 5 seconds for other panels.
 
 Connect a PN532 / PCR532 UART reader using the connect button. Connection first reads D1 to match the image format, without PIN authentication, configuration writes or refresh. The operating system must recognize the port. Close Python, terminals or other apps holding it. PC/SC and direct SPI/I2C readers are not supported.
 

@@ -23,6 +23,7 @@ def build():
                  + "self.onmessage = async ({data}) => {try {const result=await inkNfcRunImageProcess(data.config);"
                    "self.postMessage({id:data.id,result});} catch(error) {self.postMessage({id:data.id,error:String(error)});}};")
     profiles = [{**s.value, "name": s.name, "color_name": s.color, "visible": list(s.visible),
+                 "de_timeout_seconds": s.de_timeout_seconds,
                  "aliases": [k for k, v in ALIASES.items() if v == s.name]}
                 for s in screens() if s.supported]
     notes = (ROOT / "LICENSE").read_text(encoding="utf-8")

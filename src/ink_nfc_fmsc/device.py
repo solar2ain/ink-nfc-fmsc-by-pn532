@@ -68,7 +68,7 @@ class Settings:
     de_hz: float = 9.0
     rf_timeout_ms: int = 1000
     d4_timeout: float = 8.0
-    de_timeout: float = 5.0
+    de_timeout: float | None = None
     expected_uid: bytes | None = None
     pin: bytes | None = None
     verbose: bool = False
@@ -87,7 +87,7 @@ class Settings:
             raise ValueError("DE target frequency must be 0.1..20 Hz")
         if not 2 <= self.d4_timeout <= 60 or not 1 <= self.baud <= 921600:
             raise ValueError("Invalid D4 timeout or baud rate")
-        if not 2 <= self.de_timeout <= 60:
+        if self.de_timeout is not None and not 2 <= self.de_timeout <= 60:
             raise ValueError("DE response timeout must be within 2..60 s")
         if self.expected_uid is not None and len(self.expected_uid) not in (4, 7, 10):
             raise ValueError("Expected UID must be 4, 7 or 10 bytes")
@@ -147,7 +147,7 @@ class Device:
                 "fields": {f"{tag:02X}": data.hex().upper() for tag, data in self.fields.items()}})
             label = BOARD_NAMES[self.board]
             self.log.update(board=self.board, board_name=label, uid=self.activation.uid.hex().upper(), port=self.settings.port,
-                            reader_policy=self.settings.reader, de_hz=self.settings.de_hz, de_timeout=self.settings.de_timeout)
+                            reader_policy=self.settings.reader, de_hz=self.settings.de_hz)
             self.report(f"已连接 {label}，UID {hex_bytes(self.activation.uid)}（D1=9000）。", level="success")
             if self.settings.verbose:
                 self.report(f"APPID {hex_bytes(appid)}; wake={self.activation.wake_command:02X} / 7-bit; INF<={limit}")
@@ -291,6 +291,8 @@ class Device:
         if not job.minimum_observation < duration <= 600:
             raise ValueError("Refresh timeout must exceed the recipe's minimum observation, up to 600 s")
         deadline = started + duration
+        query_timeout = self.settings.de_timeout if self.settings.de_timeout is not None else job.de_timeout_seconds
+        self.log.update(de_timeout=query_timeout)
         self.begin_stage("刷新", "正在启动屏幕刷新，请保持线圈位置不动...")
         d4 = self.exchange(f"{job.name} D4", job.d4, timeout=min(self.settings.d4_timeout, duration))
         if d4.data not in (b"", b"\x00", b"\x01"):
@@ -307,7 +309,7 @@ class Device:
             now = self.clock()
             if now - last_output >= 1:
                 self.report(f"驱动板请求延时，等待 DE 回包，已用 {now - started:.1f} 秒"
-                            f"（WTX={details['count']}，单次查询上限 {self.settings.de_timeout:g} 秒）...")
+                            f"（WTX={details['count']}，单次查询上限 {query_timeout:g} 秒）...")
                 last_output = now
 
         while self.clock() < deadline:
@@ -316,7 +318,7 @@ class Device:
             if remaining < 2:
                 break
             state = self.exchange(f"{job.name} DE", DE,
-                                  timeout=min(self.settings.de_timeout, remaining), quiet=True, on_wtx=waiting)
+                                  timeout=min(query_timeout, remaining), quiet=True, on_wtx=waiting)
             if state.data not in (b"\x00", b"\x01"):
                 raise ValueError("DE has no valid BUSY byte")
             busy = state.data == b"\x01"

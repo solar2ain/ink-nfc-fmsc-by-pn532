@@ -222,9 +222,18 @@ def test_de_does_not_replay_write_and_default_frequency_is_9hz(tmp_path):
         assert sum(p[1] == 0xD4 for p in dev.session.sent) == 1
 
 
-@pytest.mark.parametrize("query_limit,total_limit,expected", [(5, 150, 5), (3, 150, 3), (5, 4, 4)])
+@pytest.mark.parametrize("screen,query_limit,total_limit,expected", [
+    ("huawei-a0", None, 150, 5),
+    ("huawei-a0", 3, 150, 3),
+    ("huawei-a0", None, 4, 4),
+    ("osptek-e6-154", None, 150, 40),
+    ("osptek-e6-169", None, 150, 40),
+    ("osptek-e6-370", None, 150, 40),
+    ("osptek-e6-154", 6, 150, 6),
+    ("osptek-e6-154", None, 38, 38),
+])
 def test_unanswered_de_has_its_own_deadline_and_stops_without_replay(
-        tmp_path, monkeypatch, query_limit, total_limit, expected):
+        tmp_path, monkeypatch, screen, query_limit, total_limit, expected):
     dev, clock = device(tmp_path, de_timeout=query_limit)
     original = FakeSession.transceive
     waits = []
@@ -238,11 +247,12 @@ def test_unanswered_de_has_its_own_deadline_and_stops_without_replay(
         return original(self, apdu, **kwargs)
 
     monkeypatch.setattr(FakeSession, "transceive", unanswered)
-    job = replace(plan()[0], minimum_observation=1)
+    job = replace(plan(screen)[0], minimum_observation=1)
     with pytest.raises(Pn532Timeout):
         with dev:
             dev.run((job,), timeout=total_limit)
     assert waits == [expected]
+    assert dev.log.summary["de_timeout"] == (query_limit if query_limit is not None else job.de_timeout_seconds)
     assert clock.now == expected
     assert dev.session.sent.count(DE) == 1
     assert sum(p[1] == 0xD4 for p in dev.session.sent) == 1

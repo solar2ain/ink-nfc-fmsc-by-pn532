@@ -18,6 +18,7 @@ class Job:
     timeout: float
     minimum_observation: float
     half: int | None = None
+    de_timeout_seconds: float = 5.0
 
     @property
     def raw_bytes(self):
@@ -55,7 +56,8 @@ def jobs_for(screen: Screen, planes, *, capacity=200000, passes="auto", transpor
         return (Job("full", tuple(bytes.fromhex(v) for v in (p["db_clear"], *p["db_apdus"], p["da_apdu"], p["da_scan_apdu"])),
                     bytes.fromhex(p["expected_d1_a0"]), bytes.fromhex(p["expected_d1_a1"]), planes,
                     image_packets(planes, actual_transport, compression), bytes.fromhex(p["d4_apdu"]),
-                    p["refresh_timeout_seconds"], p["minimum_observation_seconds"]),)
+                    p["refresh_timeout_seconds"], p["minimum_observation_seconds"],
+                    de_timeout_seconds=screen.de_timeout_seconds),)
     catalog = asset_json("two-pass.json")
     if screen.id not in catalog or p["packing"] != "huawei_2bpp" or len(planes) != 1:
         raise ValueError("No reviewed multi-refresh recipe for this panel; choose a smaller screen or known capacity")

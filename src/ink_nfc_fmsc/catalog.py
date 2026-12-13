@@ -183,6 +183,12 @@ class Screen:
         return self.value["id"]
 
     @property
+    def de_timeout_seconds(self):
+        return 40.0 if self.id in ("osptek_ht0154a10_e6_strict",
+                                   "osptek_ht0169a06_e6_strict",
+                                   "osptek_ht037a02_e6_strict") else 5.0
+
+    @property
     def controller_name(self):
         controller = NAME_CONTROLLERS.get(self.id, self.value["controller"])
         return re.sub(r"[^A-Za-z0-9]+", "-", controller).strip("-").upper()

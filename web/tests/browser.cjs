@@ -77,6 +77,8 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
     assert.equal(await english.locator('#screen').inputValue(),'osptek_ht0154a10_e6_strict');
     assert.equal(await english.locator('#de-timeout').inputValue(),'');
     assert.equal(await english.locator('#de-timeout').getAttribute('placeholder'),'40');cases++;
+    assert.deepEqual(await english.evaluate(()=>InkNfcApp.data.profiles.filter(p=>p.de_timeout_seconds===40).map(p=>p.id).sort()),
+      ['osptek_ht0154a10_e6_strict','osptek_ht0169a06_e6_strict','osptek_ht037a02_e6_strict']);
     await english.evaluate(()=>{
       const p=InkNfcApp.data.profiles.find(v=>v.id==='panel_generic_33');
       __mockSerial.geometry=p.expected_d1_a0;__mockSerial.scan=p.expected_d1_a1;__mockSerial.slots=p.planes;

@@ -62,7 +62,8 @@ def hardware_options(parser):
     parser.add_argument("--de-hz", type=float, default=9.0, help="Target polling rate; transport latency may limit actual rate")
     parser.add_argument("--rf-timeout-ms", type=int, default=1000)
     parser.add_argument("--d4-timeout", type=float, default=8.0, help="D4 acknowledgement deadline, not waveform duration")
-    parser.add_argument("--de-timeout", type=float, default=5.0, help="单次 DE 状态查询回包期限，单位秒，范围 2..60")
+    parser.add_argument("--de-timeout", type=float,
+                        help="单次 DE 查询期限，2..60 秒；默认三个 Osptek E6 配方 40 秒，其他屏幕 5 秒")
     parser.add_argument("--timeout", type=float, help="Total refresh observation deadline in seconds")
     parser.add_argument("--log-dir", type=Path, default=Path("logs"))
     parser.add_argument("--verbose", action="store_true", help="显示详细协议信息；一般使用无需开启")
