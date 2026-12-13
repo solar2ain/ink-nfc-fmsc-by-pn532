@@ -58,6 +58,7 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
     assert.equal(await english.locator('html').getAttribute('lang'),'en');
     assert.equal(await english.locator('#probe').innerText(),'Read display info');
     assert.equal(await english.locator('#image-title').innerText(),'Where Mountains Meet the Sea');
+    assert.equal(await english.locator('#screen-color').innerText(),'Black / White / Red');
     assert.equal(await english.locator('#algorithm option:checked').innerText(),'Adaptive hybrid');
     assert.equal(await english.locator('#overwrite-driver').getAttribute('role'),'switch');
     await english.click('#examples');assert.equal(await english.locator('[data-sample="bwr-400x300"] strong').innerText(),'Where Mountains Meet the Sea');await english.click('#close-examples');cases++;
@@ -80,6 +81,7 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
     const snapshot=()=>english.evaluate(()=>{const s=InkNfcApp.state;return [s.revision,s.mode,s.profile.id,!!s.pn,__mockSerial.apdus.length,document.querySelector('#preview').toDataURL()];});
     const beforeLocale=await snapshot();
     await english.selectOption('#language','zh');assert.equal(await english.locator('#probe').innerText(),'读取屏幕信息');
+    assert.equal(await english.locator('#screen-color').innerText(),'黑白红');
     assert.equal(await english.locator('#screen').inputValue(),'panel_generic_33');
     assert.deepEqual(await snapshot(),beforeLocale);
     await english.selectOption('#language','');assert.equal(await english.locator('#probe').innerText(),'Read display info');assert.deepEqual(await snapshot(),beforeLocale);cases++;

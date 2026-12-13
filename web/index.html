@@ -14,8 +14,9 @@
 .workspace{min-height:calc(100dvh - 151px)}
 #probe{height:28px;padding:0 8px;gap:4px;flex:none}
 #probe svg{width:14px;height:14px}
-#language{width:112px;min-height:34px;padding:0 6px;border:1px solid var(--line);border-radius:4px;color:inherit;background:white}
-@media(max-width:480px){.connection #connect{width:34px;padding:0}.connection #connect span:last-child,.brand>div>span{display:none}#language{width:111px}}
+#language{width:130px;min-height:34px;padding:0 6px;border:1px solid var(--line);border-radius:4px;color:inherit;background:white}
+.screen-spec{gap:8px}.screen-spec strong{white-space:nowrap}#screen-color{text-align:right;min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){.connection #connect{width:34px;padding:0}.connection #connect span:last-child,.brand>div>span{display:none}}
 @media(max-width:360px){.topbar .brand-mark{display:none}}
 #detection-note.selection-needed{color:#785525;background:#fff8ee;border-left:2px solid #bf8d4b;padding:7px 8px}
 #screen[aria-invalid=true]{border-color:#bf8d4b}
@@ -27,7 +28,7 @@
 .editor-tools .operation-status{max-width:200px}.editor-tools .operation-status>span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .canvas-area{align-items:flex-start;padding:0 12px 24px}.canvas-holder{margin-top:var(--preview-offset,24px)}
 @media(max-width:1150px){.editor-file-actions .button-label{display:none}.editor-file-actions #open-image,.editor-file-actions #clear{width:34px;padding:0}.editor-tools .operation-status{max-width:90px}}
-@media(max-width:600px){.hardware-requirement{padding:9px 15px;font-size:11px}.image-heading{display:none}.editor-top.action-bar{min-height:48px;justify-content:flex-start}.editor-file-actions{width:100%;gap:4px}.editor-file-actions .action-buttons{flex:1;gap:4px}.actions-divider{margin:0 3px}.editor-tools{gap:4px;min-height:44px}.editor-tools .tool-group{gap:1px}.editor-tools .tool-group+.tool-group{padding-left:5px}.editor-tools .icon-button{width:27px;height:30px}.editor-tools .operation-status{display:none}.canvas-area{padding:0 0 20px}}
+@media(max-width:720px){.hardware-requirement{padding:9px 15px;font-size:11px}.image-heading{display:none}.editor-top.action-bar{min-height:48px;justify-content:flex-start}.editor-file-actions{width:100%;gap:4px}.editor-file-actions .action-buttons{flex:1;gap:4px}.actions-divider{margin:0 3px}.editor-tools{gap:4px;min-height:44px}.editor-tools .tool-group{gap:1px}.editor-tools .tool-group+.tool-group{padding-left:5px}.editor-tools .icon-button{width:27px;height:30px}.editor-tools .operation-status{display:none}.canvas-area{padding:0 0 20px}}
 @media(max-width:380px){.editor{padding-left:12px;padding-right:12px}.editor-file-actions{gap:3px}.editor-file-actions .icon-button{width:26px}.editor-file-actions #open-image,.editor-file-actions #clear{width:28px}.editor-file-actions .action-buttons{gap:3px}.editor-file-actions #send{padding:0 6px}.actions-divider{margin:0 2px}.editor-tools{gap:2px}.editor-tools .tool-group{gap:0}.editor-tools .icon-button{width:25px}.editor-tools .tool-group+.tool-group{padding-left:4px}}
 </style>
 </head>
@@ -1235,7 +1236,7 @@ return module.exports;})();
   function filterScreens(preferred){const auto=$('screen-mode').value==='auto',old=preferred||state.profile?.id,list=auto&&state.fields?state.candidates:screenChoices.filter(p=>$('controller').value==='all'||p.controller===$('controller').value);$('screen').replaceChildren();
     if(auto&&state.fields&&list.length!==1&&!preferred){option($('screen'),'',()=>t('请选择实际屏幕型号'));for(const p of list)option($('screen'),p.id,()=>screenLabel(p));$('screen').value='';if(list.length&&list.every(p=>p.color_name===list[0].color_name&&p.width===list[0].width&&p.height===list[0].height))setProfile(list[0],false);state.selectionReady=false;updateSelectionPrompt();lock();return;}
     for(const p of list)option($('screen'),p.id,()=>screenLabel(p));$('screen').value=list.some(p=>p.id===old)?old:list[0]?.id||'';if($('screen').value)setProfile();}
-  function setProfile(preview=null,confirmed=true){const selected=preview?.id?preview:screenChoices.find(p=>p.id===$('screen').value);if(!selected){state.selectionReady=false;updateSelectionPrompt();lock();return;}state.profile=selected;state.selectionReady=confirmed&&($('screen-mode').value==='manual'||!!state.fields);const p=state.profile;if(p.stored_only)$('overwrite-driver').checked=false;state.paint=0;$('screen-resolution').textContent=`${p.width} × ${p.height}`;$('screen-color').textContent=colorNames[p.color_name];$('screen-count').textContent=screenChoices.length;
+  function setProfile(preview=null,confirmed=true){const selected=preview?.id?preview:screenChoices.find(p=>p.id===$('screen').value);if(!selected){state.selectionReady=false;updateSelectionPrompt();lock();return;}state.profile=selected;state.selectionReady=confirmed&&($('screen-mode').value==='manual'||!!state.fields);const p=state.profile;if(p.stored_only)$('overwrite-driver').checked=false;state.paint=0;$('screen-resolution').textContent=`${p.width} × ${p.height}`;live('screen-color',()=>t(colorNames[p.color_name]));$('screen-count').textContent=screenChoices.length;
     $('e6').checked=false;$('e6-field').hidden=!p.requires_e6_wiring_confirmation;
     $('qualification').hidden=!p.experimental&&!p.stored_only;live('qualification',()=>t(p.id==='huawei_a11_jd79665'?'仅匹配自定义 600 行布局；原厂 552 行请选择「A1.1 · 原厂 552 行」。':p.id==='huawei_a0x'?'仅用于普通 A0 刷图后左右半屏对调的屏；不写驱动。':p.id==='huawei_a11_factory'?'使用与 A1 相同的 552 行图像格式，不写驱动。':p.experimental?'实验性配方；请确认实际刷新和色彩。':''));
     $('palette').replaceChildren();$('paint-palette').replaceChildren();C.COLORS[p.color_name].forEach((rgb,index)=>{
