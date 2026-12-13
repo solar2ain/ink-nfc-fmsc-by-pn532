@@ -104,6 +104,7 @@ python -m ink_nfc_fmsc screens --ic SSD1683
 |---|---|
 | SSD1683 黑白红 | `SSD1683-400x300-BWR` |
 | 华为 A0 | `JD79665AA-552x768-BWRY-A0`，别名 `huawei-a0` |
+| 华为 A0.1 | `--screen huawei-a0 --data-format a0.1`（仅调整图像排列） |
 | 华为 A1 | `JD79665AA-552x768-BWRY-A1`，别名 `huawei-a1` |
 | 华为 A1.1 | `JD79665AA-552x768-BWRY-A1.1`，别名 `huawei-a1.1` |
 | SSD1675 黑白 | `SSD1675-152x152-BW` |
@@ -114,6 +115,16 @@ python -m ink_nfc_fmsc screens --ic SSD1683
 颜色代码为 `BW`（黑白）、`BWR`（黑白红）、`BWRY`（黑白黄红）、`GRAY4`（四级灰度）、`E6`（六色）。不能仅修改分辨率来适配未知屏幕。
 
 ## 传图、清白和重刷
+
+### 华为 A0.1
+
+如果用普通 A0 格式刷出来的画面是**左右两半对调**，而不是整张图镜像，请试用 A0.1。现象和对比照片见 [Issue #4](https://github.com/solar2ain/ink-nfc-fmsc-by-pn532/issues/4)。D1 无法区分 A0 和 A0.1。WebUI 中选择「A0.1 · 左右半屏互换（552 行）」；CLI 使用：
+
+```sh
+python -m ink_nfc_fmsc send-test --screen huawei-a0 --data-format a0.1 --port COMxx
+```
+
+A0.1 只改变图片的像素排列，保留板内驱动，不写 DA/DB。不要添加 `--overwrite-driver`。
 
 ### 华为 A1.1
 

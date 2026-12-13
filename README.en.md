@@ -104,6 +104,7 @@ Only `huawei-a0`, `huawei-a1`, `huawei-a1.1`, `osptek-e6-154`, `osptek-e6-169` a
 |---|---|
 | SSD1683 black/white/red | `SSD1683-400x300-BWR` |
 | Huawei A0 | `JD79665AA-552x768-BWRY-A0`, alias `huawei-a0` |
+| Huawei A0.1 | `--screen huawei-a0 --data-format a0.1` (image layout only) |
 | Huawei A1 | `JD79665AA-552x768-BWRY-A1`, alias `huawei-a1` |
 | Huawei A1.1 | `JD79665AA-552x768-BWRY-A1.1`, alias `huawei-a1.1` |
 | SSD1675 black/white | `SSD1675-152x152-BW` |
@@ -114,6 +115,16 @@ Only `huawei-a0`, `huawei-a1`, `huawei-a1.1`, `osptek-e6-154`, `osptek-e6-169` a
 Color codes are `BW`, `BWR`, `BWRY`, `GRAY4` and `E6`. Changing dimensions alone does not adapt an unknown panel.
 
 ## Upload, Clear and Refresh
+
+### Huawei A0.1
+
+Use A0.1 when the standard A0 format displays the **left and right halves in reverse order**, rather than mirroring the whole image. See [Issue #4](https://github.com/solar2ain/ink-nfc-fmsc-by-pn532/issues/4) for the report and comparison photos. D1 cannot distinguish A0 from A0.1. In the WebUI, choose **A0.1 · Swapped halves (552 rows)**. In the CLI, run:
+
+```sh
+python -m ink_nfc_fmsc send-test --screen huawei-a0 --data-format a0.1 --port COMxx
+```
+
+A0.1 changes the pixel layout only. It keeps the stored driver and does not write DA/DB. Do not add `--overwrite-driver`.
 
 ### Huawei A1.1
 
