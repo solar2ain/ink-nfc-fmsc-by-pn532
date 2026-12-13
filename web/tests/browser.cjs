@@ -10,6 +10,7 @@ const url=require('node:url').pathToFileURL(path.join(root,'web/index.html')).hr
     await page.addInitScript({path:path.join(__dirname,'mock-serial.js')});await page.goto(url);
     const ready=()=>page.waitForFunction(()=>InkNfcApp.state.prepared?.revision===InkNfcApp.state.revision,{timeout:30000});await ready();
     assert(await page.evaluate(()=>isSecureContext));assert.equal(await page.locator('#screen option').count(),48);cases++;
+    const readScreen=page.locator('.section-title').filter({has:page.getByRole('heading',{name:'屏幕',exact:true})}).getByRole('button',{name:'读取屏幕信息',exact:true});assert.equal(await readScreen.count(),1);assert(await readScreen.isDisabled());cases++;
     assert((await page.locator('#hardware-requirement').innerText()).includes('手机浏览器'));assert((await page.locator('.action-bar').boundingBox()).y<(await page.locator('#preview').boundingBox()).y);cases++;
     assert.equal(await page.locator('#licences, #licence-dialog').count(),0);assert((await page.locator('.editor-tools').boundingBox()).y<(await page.locator('#preview').boundingBox()).y);cases++;
     assert((await page.locator('#hardware-requirement').innerText()).startsWith('PC专用'));const openBox=await page.locator('#open-image').boundingBox(),sendBox=await page.locator('#send').boundingBox();assert(Math.abs(openBox.y-sendBox.y)<2);await page.waitForFunction(()=>{const a=document.querySelector('#dropzone').getBoundingClientRect(),p=document.querySelector('#preview').getBoundingClientRect();return Math.abs((p.y+p.height/2-a.y)/a.height-1/3)<.025;});cases++;

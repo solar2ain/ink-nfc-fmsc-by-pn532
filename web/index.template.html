@@ -16,7 +16,7 @@
 <div id="browser-notice" class="notice browser-notice" hidden></div>
 <main class="workspace">
   <aside class="sidebar" aria-label="屏幕和连接设置">
-    <section class="side-section"><div class="section-title"><span data-icon="Monitor"></span><h2>屏幕</h2><span id="screen-count" class="muted"></span></div>
+    <section class="side-section"><div class="section-title"><span data-icon="Monitor"></span><h2>屏幕</h2><span id="screen-count" class="muted"></span><button class="button" id="probe" type="button" title="只读 D1，不传图或改写驱动" disabled><span data-icon="Nfc"></span>读取屏幕信息</button></div>
       <label class="field">选择方式<select id="screen-mode" data-lock><option value="auto">从驱动板读取 D1</option><option value="manual">手动选择屏幕</option></select></label>
       <p id="detection-note" class="inline-note" role="status">等待读取驱动板。</p>
       <label class="field">主控<select id="controller" data-lock></select></label>
@@ -28,7 +28,7 @@
       <div id="e6-field" class="notice" hidden><label class="check-row"><input id="e6" type="checkbox" data-lock><span>已确认第 16 脚独立接线，未与第 15 脚 / 3.3V 短接</span></label></div>
       <p id="qualification" class="inline-note" hidden></p>
     </section>
-    <section class="side-section"><div class="section-title"><span data-icon="Nfc"></span><h2>驱动板</h2><button class="icon-button" id="probe" title="只读检查驱动板" aria-label="只读检查驱动板" disabled><span data-icon="RefreshCw"></span></button></div>
+    <section class="side-section"><div class="section-title"><span data-icon="Nfc"></span><h2>驱动板</h2></div>
       <dl class="board-info"><div><dt>UID</dt><dd id="board-uid">—</dd></div><div><dt>APPID</dt><dd id="board-appid">—</dd></div><div><dt>图槽布局</dt><dd id="board-geometry">—</dd></div><div><dt>寻卡</dt><dd id="board-wake">自动 · 26 / 52 / 7A / 7D</dd></div></dl>
       <p class="inline-note">NFC 供电不足可能中断刷新；找到驱动板、传完图片，不代表能够完成刷屏。</p>
     </section>

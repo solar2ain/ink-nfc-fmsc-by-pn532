@@ -1,5 +1,7 @@
 .hardware-requirement{padding:9px 28px;background:#fff8ee;color:#785525;border-bottom:1px solid #ecdfc8;font-size:12px;line-height:1.7}
 .workspace{min-height:calc(100dvh - 151px)}
+#probe{height:28px;padding:0 8px;gap:4px;flex:none}
+#probe svg{width:14px;height:14px}
 #detection-note.selection-needed{color:#785525;background:#fff8ee;border-left:2px solid #bf8d4b;padding:7px 8px}
 #screen[aria-invalid=true]{border-color:#bf8d4b}
 .editor-top.action-bar{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;min-height:54px;margin:0;padding:0 0 12px;border:0}

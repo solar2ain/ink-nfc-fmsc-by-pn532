@@ -10,6 +10,8 @@ Download `index.html` and open it in desktop Chrome or Edge. This one file inclu
 
 Connect a PN532 / PCR532 UART reader using the connect button. Connection first reads D1 to match the image format, without PIN authentication, configuration writes or refresh. The operating system must recognize the port. Close Python, terminals or other apps holding it. PC/SC and direct SPI/I2C readers are not supported.
 
+After swapping boards, use the read-screen-info button next to the screen heading to match the image format again.
+
 The page checks Web Serial and secure-context availability. Localhost and HTTPS hosting are also possible; ordinary remote HTTP is not. Mobile hardware connection is disabled. Safari and policy-restricted browsers may lack serial access; local image editing remains available.
 
 ## Images and Panels
